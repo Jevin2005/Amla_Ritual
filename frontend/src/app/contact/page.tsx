@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { ContactPage } from "@/features/contact/contact-page";
 
 export const metadata: Metadata = {
-  title: "Contact & Botanical Consultation | NatureMist",
+  title: "Contact & Botanical Support",
   description:
-    "Connect with NatureMist botanical specialists for personalized hair ritual guidance, order inquiries, and pure ingredient consultations.",
+    "Contact NatureMist for botanical product questions, label directions, ingredient information and order support.",
   alternates: { canonical: "/contact" },
 };
 

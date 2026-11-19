@@ -593,7 +593,7 @@ export function ProductHero({ products, settings }: { products: Product[]; setti
             return <Link key={`${product.heroEntryId}-${i}`} ref={(element) => { productLinks.current[i] = element; }} href={`/shop/${product.slug}`} onClick={(event) => { if (!event.defaultPrevented && product.id) track("select_item", { item_id: product.id }); }} className={styles.product} data-hero-product={i % slides.length} data-hero-loop-copy={copy || undefined} aria-label={`Discover ${product.name}`} aria-describedby={slides.length > 1 ? "jar-browse-instructions" : undefined} draggable={false} tabIndex={initial.poses[i].x > -0.12 && initial.poses[i].x < 1.12 ? 0 : -1} style={{ ...openingStyle, transform: `translate(-50%, -50%) rotate(${initialRoll}rad)` }}>
               <div className={styles.float}>
                 <div className={styles.artwork} style={{ animationDelay: `${i * 70}ms` }}>
-                  <MediaImage src={product.heroImage.url} alt={product.heroImage.altText} fill sizes="(max-width: 480px) 70vw, (max-width: 1024px) 77vw, 62dvh" preload draggable={false} className={styles.jarImage} />
+                  <MediaImage src={product.heroImage.url} alt={product.heroImage.altText} fill sizes="(max-width: 480px) 70vw, (max-width: 1024px) 77vw, 62dvh" preload loadingPlaceholder="none" draggable={false} className={styles.jarImage} />
                 </div>
               </div>
             </Link>;

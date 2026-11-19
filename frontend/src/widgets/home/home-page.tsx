@@ -5,6 +5,7 @@ import { useMemo, type CSSProperties } from "react";
 import { getImageHeroProducts } from "@/domain/catalog/image-hero";
 import { buildCollectionCatalog } from "@/domain/collection-catalog";
 import { CollectionGrid } from "@/features/catalog/collection-grid";
+import { CareCategories } from "@/features/catalog/care-categories";
 import { useStore } from "@/features/store/store-provider";
 import { MagneticLink } from "@/shared/ui/magnetic-link";
 import { IngredientClarity } from "./ingredient-clarity";
@@ -57,6 +58,7 @@ export function HomePage() {
     <main id="main-content" data-home-motion="calm" style={{ "--motion-duration": homeMotion.duration } as CSSProperties}>
       <ProductHero products={products} settings={content.heroSettings} />
       <PreviousProductHero products={products} settings={content.heroSettings} />
+      <CareCategories />
       <section
         id="botanical-collection"
         className={`mx-auto w-full max-w-[1440px] px-[clamp(24px,5vw,72px)] py-[clamp(70px,7vw,110px)] max-[680px]:px-3 max-[680px]:py-8 max-[420px]:px-2.5 max-[420px]:py-6 ${revealClass}`}
@@ -144,7 +146,7 @@ export function HomePage() {
                 Scoop
               </h3>
               <p className="mx-auto mt-2 max-w-[280px] text-[0.84rem] leading-[1.55] text-[var(--muted)] max-[680px]:mt-1 max-[680px]:text-[0.72rem] max-[680px]:leading-[1.35]">
-                Begin with enough botanical powder for your hair length.
+                Measure the amount specified for your product and intended use.
               </p>
             </div>
           </article>
@@ -177,7 +179,7 @@ export function HomePage() {
                 Mix
               </h3>
               <p className="mx-auto mt-2 max-w-[280px] text-[0.84rem] leading-[1.55] text-[var(--muted)] max-[680px]:mt-1 max-[680px]:text-[0.72rem] max-[680px]:leading-[1.35]">
-                Add water gradually until the texture is smooth and spreadable.
+                Use the mixer and consistency specified on the product label.
               </p>
             </div>
           </article>

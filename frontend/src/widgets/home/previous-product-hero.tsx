@@ -374,7 +374,7 @@ export function PreviousProductHero({ products, settings }: { products: Product[
       </div>
       <div className={styles.layout} role="group" aria-roledescription="slide" aria-label={`${index + 1} of ${slides.length}: ${product.name}`}>
         <div className={styles.copy} key={`copy-${product.heroEntryId}`} data-transition={animation}>
-          <p className={styles.introEyebrow}>{product.hero?.eyebrow || "NATUREMIST · BOTANICAL HAIR CARE"}</p>
+          <p className={styles.introEyebrow}>{product.hero?.eyebrow || "NATUREMIST · AYURVEDIC BOTANICALS"}</p>
           <h2 id="previous-hero-title">
             <span className={styles.headlineLine}><span className={styles.headlineText}>{firstLine}</span></span>
             <span className={`${styles.headlineLine} ${styles.productHeadline}`} data-long-name={productLine.length > 8}>
@@ -485,7 +485,7 @@ export function PreviousProductHero({ products, settings }: { products: Product[
               onLoadingChange={handleModelLoading} />
           </div>
           <div className={styles.productDetails} key={`details-${product.heroEntryId}`} data-transition={animation}>
-            <p className={styles.eyebrow}>{product.hero?.eyebrow || "Botanical hair care"}</p>
+            <p className={styles.eyebrow}>{product.hero?.eyebrow || "Botanical care"}</p>
             <h3 className={styles.productName}><Link href={`/shop/${product.slug}`} onClick={() => { if (product.id) track("select_item", { item_id: product.id }); }}>{product.name}</Link></h3>
             {(product.subtitle || product.size) && <p className={styles.subtitle}>{[product.subtitle, product.size].filter(Boolean).join(" · ")}</p>}
             <div className={styles.disclosures}>

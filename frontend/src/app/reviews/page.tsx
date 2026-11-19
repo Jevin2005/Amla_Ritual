@@ -3,7 +3,7 @@ import { ReviewsPage } from "@/features/reviews/reviews-page";
 import { getJudgemeAllReviewsPage } from "@/lib/judgeme/all-reviews";
 
 export const metadata: Metadata = {
-  title: "Customer Reviews & Video Stories | NatureMist",
+  title: "Customer Reviews & Video Stories",
   description:
     "Read published written reviews and watch customer video stories connected to the exact NatureMist botanical they describe.",
   alternates: { canonical: "/reviews" },

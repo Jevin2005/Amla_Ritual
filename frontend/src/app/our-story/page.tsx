@@ -68,7 +68,7 @@ const chapters = [
     number: "Chapter 03",
     title: "Prepared with Care",
     headline: "The texture must serve the ritual, not the shelf.",
-    copy: "A beautiful powder is not merely decorative—it must dissolve cleanly into water, mix smoothly in a bowl, spread evenly through hair. Our preparation standard holds each botanical to a consistent texture goal: fine, even, practical. Raw botanicals are sorted, cleaned and milled with care appropriate to the ingredient. The goal at every step is the same—preserve the plant's natural character.",
+    copy: "A beautiful powder is not merely decorative—it must dissolve cleanly into water, mix smoothly in a bowl, suit its intended application. Our preparation standard holds each botanical to a consistent texture goal: fine, even, practical. Raw botanicals are sorted, cleaned and milled with care appropriate to the ingredient. The goal at every step is the same—preserve the plant's natural character.",
     accent: "#c4b5d4",
     imageSide: "right" as const,
     stat: "Finely milled · clean starting material",
@@ -84,7 +84,7 @@ const standards = [
 
 // ─── Metadata ─────────────────────────────────────────────────────────────────
 export const metadata: Metadata = {
-  title: "Our Story — NatureMist",
+  title: "Our Story",
   description: "Follow the NatureMist journey from clearly identified beauty botanicals to considered powders, careful guidance and modern rituals.",
   alternates: { canonical: "/our-story" },
 };
@@ -546,7 +546,7 @@ export default async function OurStoryPage() {
         <div className="relative min-h-[680px] max-[900px]:min-h-[460px] max-[680px]:min-h-[300px]">
           <Image
             src={content.ritualPoster.url}
-            alt={content.ritualPoster.altText || "A botanical hair ritual being prepared in a bowl"}
+            alt={content.ritualPoster.altText || "A botanical preparation being mixed in a bowl"}
             fill
             sizes="(max-width: 900px) 100vw, 50vw"
             className="object-cover"

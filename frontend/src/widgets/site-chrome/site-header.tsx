@@ -17,6 +17,9 @@ function isCurrentPath(pathname: string, href: string) {
 export function SiteHeader() {
   const { content, products, cartCount, wishlist, openCart, openSearch, isSearchOpen } = useStore();
   const pathname = usePathname();
+  const navigation = content.primaryNavigation.some((item) => item.url === "/botanicals")
+    ? content.primaryNavigation
+    : [...content.primaryNavigation, { id: "botanical-guide", title: "Herb guide", url: "/botanicals", items: [] }];
   const ritualHeader = pathname === "/" && getImageHeroProducts(products).length > 0;
   const [compact, setCompact] = useState(false);
   const [menuPath, setMenuPath] = useState<string | null>(null);
@@ -52,12 +55,13 @@ export function SiteHeader() {
       <header className={styles.header} data-compact={compact} data-overlay={ritualHeader} data-ritual-header={ritualHeader ? "" : undefined}>
         <nav className={styles.navigation} aria-label="Primary navigation">
           <div className={styles.desktopLinks}>
-            {content.primaryNavigation.slice(0, 2).map((item) => (
+            {content.primaryNavigation.filter((item) => item.url !== "/botanicals").slice(0, 2).map((item) => (
               <Link className={styles.navLink} href={item.url} aria-current={isCurrentPath(pathname, item.url) ? "page" : undefined} key={item.id}>
                 {item.title}
               </Link>
             ))}
-            <Link className={styles.navLink} href="/wishlist" aria-current={pathname === "/wishlist" ? "page" : undefined}>
+            <Link className={styles.navLink} href="/botanicals" aria-current={isCurrentPath(pathname, "/botanicals") ? "page" : undefined}>Herb guide</Link>
+            <Link className={`${styles.navLink} ${styles.desktopWishlist}`} href="/wishlist" aria-current={pathname === "/wishlist" ? "page" : undefined}>
               Wishlist <span className={styles.count} aria-label={`${wishlist.length} saved items`}>{wishlist.length}</span>
             </Link>
           </div>
@@ -81,7 +85,7 @@ export function SiteHeader() {
           </div>
         </nav>
       </header>
-      <MobileMenu open={mobileOpen} navigationItems={content.primaryNavigation} wishlistCount={wishlist.length} currentPath={pathname} menuRef={mobileRef} onClose={closeMobile} onSearch={openSearch} desktop onCart={openCart} cartCount={cartCount} />
+      <MobileMenu open={mobileOpen} navigationItems={navigation} wishlistCount={wishlist.length} currentPath={pathname} menuRef={mobileRef} onClose={closeMobile} onSearch={openSearch} desktop onCart={openCart} cartCount={cartCount} />
     </>
   );
 }

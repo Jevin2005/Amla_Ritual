@@ -42,7 +42,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const brandName = storefront.shopName || "NatureMist";
   const title = `${brandName} — Pure Botanicals, Powerful Rituals`;
   const description =
-    "Traditional Indian botanical powders, translated into clear and considered rituals for modern hair care.";
+    "Indian botanical powders rooted in Ayurvedic tradition. Explore our herbs, current product uses, and ingredient guides for hair, skin, body and botanical colour.";
   const socialImage =
     storefront.source === "shopify"
       ? storefront.content.homeHeroPoster
@@ -63,9 +63,9 @@ export async function generateMetadata(): Promise<Metadata> {
     applicationName: brandName,
     keywords: [
       "NatureMist",
-      "Ayurvedic hair rituals",
+      "Ayurvedic botanicals",
       "Amla powder",
-      "botanical hair care",
+      "herbal powders and botanical care",
       "Indian beauty rituals",
     ],
     alternates: {
@@ -129,7 +129,7 @@ async function StorefrontShell({ children }: { children: ReactNode }) {
         url: siteUrl,
         logo: `${siteUrl}/og-image.jpg`,
         description:
-          "Traditional Indian botanical powders, translated into clear and considered rituals for modern hair care.",
+          "Indian botanical powders rooted in Ayurvedic tradition. Explore our herbs, current product uses, and ingredient guides for hair, skin, body and botanical colour.",
         email: SUPPORT.email,
         telephone: SUPPORT.phone,
         contactPoint: { "@type": "ContactPoint", contactType: "customer support", email: SUPPORT.email, telephone: SUPPORT.phone },
@@ -141,7 +141,7 @@ async function StorefrontShell({ children }: { children: ReactNode }) {
         url: siteUrl,
         name: brandName,
         description:
-          "Traditional Indian botanical powders, translated into clear rituals for modern hair care.",
+          "Indian botanical powders and Ayurvedic ingredient guides for thoughtful everyday care.",
         publisher: {
           "@id": `${siteUrl}/#organization`,
         },

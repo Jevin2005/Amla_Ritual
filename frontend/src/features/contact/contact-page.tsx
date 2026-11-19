@@ -162,7 +162,7 @@ export function ContactPage() {
                     id="message"
                     required
                     rows={5}
-                    placeholder="Describe your hair concerns, current routine, or question here..."
+                    placeholder="Tell us which product or care area interests you, or describe your order question..."
                     value={formData.message}
                     onChange={(e) => setFormData({ ...formData, message: e.target.value })}
                     className={inputClass}
@@ -224,7 +224,7 @@ export function ContactPage() {
                   </div>
                 </div>
                 <p className="mt-3 text-[0.84rem] leading-relaxed text-[var(--muted)]">
-                  Need an immediate answer about your hair type or mixing ratios? Check our instant FAQ guide or reach out.
+                  Questions about a botanical, its intended use or preparation? Read our product FAQ or contact the care team.
                 </p>
               </div>
 

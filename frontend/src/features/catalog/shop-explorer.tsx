@@ -85,13 +85,13 @@ export function ShopExplorer() {
     <div className={styles.layout}>
       <aside className={styles.filters} id={filterId} data-open={filtersOpen} data-native-scroll aria-label="Collection filters">
         <div className={styles.filterHeading}><h2>Refine your ritual</h2>{activeFilterCount > 0 && <button type="button" onClick={clear}>Clear all</button>}</div>
-        <fieldset><legend>Ritual goal</legend><div className={styles.choices}>
+        <fieldset><legend>Hair ritual goal</legend><div className={styles.choices}>
           {(["All", ...ritualGoals] as const).map((option) => <button key={option} type="button" aria-pressed={goal === option} onClick={() => chooseGoal(option)}>{option === "All" ? "Every goal" : option}</button>)}
         </div></fieldset>
         <fieldset><legend>Product use</legend><div className={styles.choices}>
           {steps.map((option) => <button key={option} type="button" aria-pressed={step === option} onClick={() => { setStep(option); track("filter_applied", { filter: "step", value: option }); }}>{ritualStepLabels[option]}</button>)}
         </div></fieldset>
-        <p className={styles.footnote}><Link href="/#specimen-collection">Explore skin &amp; body ingredient research →</Link></p>
+        <p className={styles.footnote}><Link href="/botanicals/skin">Skin &amp; botanical guide</Link><br /><Link href="/botanicals/body">Body &amp; botanical guide</Link></p>
         {kind !== "individual" && counts.combos > 0 && <fieldset><legend>Combo size</legend><div className={styles.sizeChoices}>
           {sizes.map((option) => <button key={option.value} type="button" aria-pressed={size === option.value} onClick={() => setSize(option.value)}>{option.label}</button>)}
         </div></fieldset>}

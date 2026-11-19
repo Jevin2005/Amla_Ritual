@@ -200,23 +200,24 @@
     --desktop-hero-padding: clamp(20px, 3svh, 36px);
   }
   .layout {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.16fr) minmax(250px, .9fr);
-    column-gap: clamp(24px, 2.8vw, 52px);
-    max-width: 1760px;
+    grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr) minmax(280px, 1fr);
+    column-gap: clamp(24px, 2.4vw, 56px);
+    max-width: none;
     min-height: calc(var(--landing-height) - var(--header-height, 68px));
-    padding: var(--desktop-hero-padding) clamp(28px, 3.5vw, 64px);
+    padding: var(--desktop-hero-padding) clamp(28px, 3vw, 80px);
   }
   .introEyebrow { margin-bottom: 16px; }
   .tagline { margin-top: 14px; }
   .description { max-width: 32ch; margin-top: 16px; }
   .purchase { margin-top: 22px; }
-  .scene { max-width: 620px; margin-block: 0; }
+  .scene { max-width: 720px; margin-block: 0; }
   .poster { height: clamp(430px, min(48vw, calc(100svh - 230px)), 720px); }
   .posterBadge { top: auto; right: 18px; bottom: 20px; padding: 7px 12px; font-size: 11px; }
   .sceneFooter { margin-top: 10px; }
   .caption { padding: 10px 12px; }
   .featured { gap: clamp(10px, 1.5svh, 16px); }
-  .model { height: clamp(195px, calc(40svh - 105px), 290px); }
+  /* Give the model real rendering space, including room for its floating motion. */
+  .model { height: clamp(280px, calc(100svh - 500px), 460px); }
   .productDetails { gap: 6px; }
   .subtitle { margin-bottom: 6px; }
   .disclosures summary { min-height: 44px; padding-block: 10px; }
@@ -237,6 +238,7 @@
   .captionCopy strong { font-size: 11px; }
   .captionCopy span { font-size: 10px; }
   .featuredHeader p { font-size: 9px; letter-spacing: .1em; }
+  .model { height: clamp(240px, calc(100svh - 480px), 340px); }
   .productName { font-size: 28px; }
   .subtitle { margin-bottom: 6px; font-size: 12px; line-height: 1.5; }
   .disclosures summary { font-size: 13px; }

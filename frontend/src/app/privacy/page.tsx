@@ -18,7 +18,7 @@ export default async function PrivacyPage() {
       <PageHero
         eyebrow="Privacy Policy"
         title="Care extends to your data."
-        description="We believe in radical transparency—both in our botanical hair formulations and in how we safeguard your personal information."
+        description="Learn how NatureMist handles personal information, order details and your privacy preferences."
       />
       {policy ? (
         <StorePolicyContent html={policy.body} />

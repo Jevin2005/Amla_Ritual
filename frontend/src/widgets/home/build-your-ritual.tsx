@@ -36,7 +36,7 @@ export function BuildYourRitual() {
               Find your <em>ritual.</em>
             </h2>
             <p className={styles.body}>
-              Choose your interest: hair care, botanical colour, or skin and body research. Find a hair ritual or explore the evidence behind wider botanical uses.
+              Start with your interest in hair, skin, body or botanical colour. Get a product-use guide or explore ingredient traditions and research.
             </p>
             <ol className={styles.introSteps} aria-label="How the ritual finder works" role="list">
               <li><span aria-hidden="true">01</span> Share your goal</li>

@@ -1,0 +1,205 @@
+NATUREMIST WEBSITE AND PRODUCT POSITIONING AUDIT
+19 November 2026 | Asia/Calcutta
+Scope: current store products only, as confirmed by the owner.
+
+MAIN FINDING
+The store has a broad botanical identity, but much of its navigation, metadata,
+FAQs and preparation copy describes a hair-care business. Wider skin/body
+ingredient information existed, but was difficult to discover. The underlying
+catalog also describes hair uses; changing navigation alone cannot establish
+new face/body uses for these particular jars.
+
+Recommended positioning:
+"Ayurvedic botanicals for thoughtful everyday care. Know your herb, understand
+its role, and follow the directions for your product."
+
+WHAT THE STORE HELPS CUSTOMERS DO
+- Identify a botanical and its plant part rather than choose an anonymous blend.
+- Choose a hair wash, a hair pack or a botanical colour product.
+- Learn about skin/body ingredient traditions and research connected to the
+  same plants, without confusing an extract study with raw-powder directions.
+- Compare individual jars and sets, check current prices, and use Shopify
+  checkout for the final order.
+- Find preparation information, order tracking and customer support.
+
+This is a product-discovery and care-information proposition. The current
+evidence does not justify positioning these jars as treatments for hair loss,
+acne, eczema or other conditions, or as products for internal consumption.
+
+CURRENT CATALOG AND CATEGORY MAP
+Live Shopify read: 14 active products, comprising 6 single powders and 8 sets.
+Hair washing: Reetha and Shikakai.
+Hair packs: Amla, Hibiscus and Bhringraj.
+Botanical hair colour: Indigo.
+Skin ingredient guides: Amla, Reetha, Hibiscus and Bhringraj.
+Body ingredient guides: Reetha and Shikakai.
+The last two groups are ingredient research/tradition, not new intended-use
+approval for the supplied powders. No store inventory or product tags changed.
+No new products were added. Indigo is excluded from the skin/body guides.
+
+FIXED LOCALLY IN THIS AUDIT
+1. Category discovery
+   Added /botanicals and dedicated /botanicals/hair, /skin, /body and /colour
+   pages. Each page selects only identifiable single products present in the
+   current catalog. Missing products and unrelated blends cannot inherit a
+   known herb's research. Links use current storefront product slugs.
+   Added category entry points to the home page, shop, header and footer.
+   Research pages show current jar use beside research summaries and sources.
+
+2. Hair-only brand framing
+   Broadened global metadata, structured-data descriptions, app manifest,
+   homepage preparation copy, hero fallback labels, contact copy and the
+   ritual-finder introduction. Kept genuine product-specific hair directions.
+   Named the existing hair-goal shop filter explicitly; it no longer implies
+   that its hair goals cover every botanical interest.
+
+3. Conflicting FAQ claims
+   Removed unsupported blanket claims about single-origin production,
+   wildcrafting, triple-sieving, UV-protective glass, an 18-month preservation
+   period, universal third-party testing and "absolute safety".
+   Replaced a universal recipe/timing and kitchen-mixer suggestions with
+   product-specific label guidance.
+   Corrected the old direct-Razorpay payment explanation to Shopify checkout.
+   Replaced hair-only expert/consultation wording with product support.
+   Added questions covering skin/body research, product roles and labels.
+   Shipping/returns FAQ now refers to the current policy and checkout instead
+   of independently promising fixed delivery or replacement terms.
+
+4. SEO consistency
+   Added the botanical guides, FAQs, reviews and contact to the sitemap.
+   Removed repeated brand suffixes from FAQ, contact, review and story titles;
+   the root title template already appends the brand.
+
+PREVIOUS WORK CONFIRMED IN THE CURRENT SOURCE
+- The newsletter block was removed from the footer; useful navigation and
+  contact/policy links were restored, including the Search-only-menu fallback.
+- The second hero uses wider desktop space and a larger model stage.
+- The startup loader was simplified and retains bounded loading behavior.
+- The legacy custom Razorpay/create-order/verify-payment and Shopify order
+  write endpoints now return HTTP 410 through retired-checkout.ts. Do not
+  repeat the October payment-bridge vulnerabilities as current active code.
+- The checkout page uses the Shopify checkout flow; tests cover authoritative
+  cart refresh, failure handling and checkout handoff. No real order was placed.
+- The contact form explicitly opens an email draft and tells the customer
+  the website has not sent it. This is transparent, but still depends on an
+  email app; a reliable server-backed contact workflow remains an opportunity.
+
+UNRESOLVED: PRIORITY ORDER
+
+P0 - Dependency advisories
+Fresh npm audit --omit=dev reports 5 affected package entries:
+  next: critical
+  sharp: high
+  source-map-js: high
+  vite: high
+  sanitize-html: moderate
+Totals: 1 critical, 3 high, 1 moderate. These are dependency matches, not five
+demonstrated exploitable flaws in this deployment. Hosting, reachable features
+and actual installed versions affect exposure. Vite also belongs to the
+alternate build/development toolchain; its presence in this audit does not
+establish that a Vite development server is exposed in production.
+Next.js is pinned to 16.3.0 in frontend/package.json. Upgrade the affected
+packages with compatible Next/eslint/build tooling, then repeat the builds,
+tests and deployment checks. No package upgrade was made in this content pass.
+Examples verified against current advisories:
+  https://github.com/advisories/GHSA-p293-qw3h-jr36
+  Windows-hosted Next applications; affected 16.x versions before 16.3.3.
+  https://github.com/advisories/GHSA-2464-fhr4-w9xw
+  Image optimization on glibc-based Linux; advisory identifies patched
+  Next 16.4.1 and a sharp >=0.35.5 workaround for this particular issue.
+These versions address those individual advisories, not a promise that all
+current advisories are resolved by one chosen version.
+
+P1 - Product truth before expanding sale/use categories
+The live singles are tagged Hair Care/Hair Colour, and the supplied workbook
+describes wider skin/body uses as development possibilities or research.
+Confirm intended application, species/plant part, directions and product
+evidence before turning skin/body research pages into direct-use shopping
+claims or a face/body recommendation quiz. Retain an ingredient-led identity
+without claiming every herb solves every concern.
+Evidence: docs/product-information/workbook-source.json and
+frontend/src/domain/catalog/botanical-uses.ts.
+
+P1 - Pack and artwork consistency
+The supplied Shikakai screenshot shows a 200 g listing while the pictured jar
+appears labelled Net Wt. 250 g. Verify the original artwork and real sellable
+pack size, then align product photos, 3D textures, listing and checkout. This
+is a screenshot observation requiring merchant confirmation, not a physical
+pack inspection. Product assets were not rewritten in this audit.
+
+P1 - Policy fallback content
+frontend/src/app/terms/page.tsx still has fallback text promising sustainably
+harvested, lab-tested powders, oils and accessories. Shipping fallback text
+promises particular packaging, universal India coverage and delivery terms.
+Those fallbacks apply when Shopify policy content is absent. Verify actual
+business policy and evidence; do not invent replacements or legal terms.
+The story page also includes a "100% Natural origin"/no-fillers statement that
+should be backed by each supplied product specification.
+
+P2 - Shopify catalog organization and identity hygiene
+The collection search returned only "Home page" (one product), not useful
+hair/skin/body/colour collections. The new local guides provide navigation
+now; they do not create Shopify collections or change product classifications.
+Live internal handles are misleading:
+  Reetha -> wildcrafted-amla-powder
+  Indigo -> reetha-powder
+  Shikakai -> indigo-powder
+Reetha's vendor is "My Store". The storefront's existing canonical-slug helper
+mitigates public URL confusion. Any future handle cleanup needs redirect and
+integration checks; do not simply swap handles that belong to another product.
+
+P2 - Mobile performance and conversion review
+The opening scroll story, second hero, models, poster/background effects and
+long homepage deserve real-device profiling. Existing code defers models and
+stops some offscreen motion, and regression tests pass. This audit did not
+measure Core Web Vitals or a conversion funnel, so no speed score or sales
+impact is claimed. The public homepage HTML response was approximately 470k
+characters; this is not transferred compressed size or a load-time measurement.
+
+P2 - Mobile readability
+Some older home/header components still use small text around 0.6-0.8rem.
+New category pages use 1rem body text and larger controls. A browser/device
+review should check long translated labels, zoom, focus, contrast and motion.
+No claim of full WCAG compliance is made.
+
+P2 - Deployment
+These changes exist in the workspace only. The live pages checked below are
+the currently published website, not proof that the new category pages have
+been published. No deployment, Shopify mutation, payment or message was sent.
+
+VALIDATION AND LIMITS
+- Live Shopify product and collection reads completed.
+- Public GET checks: /, /shop, /faqs, /contact, /reviews and
+  /api/search/catalog returned HTTP 200 on 19 November 2026.
+- npm run typecheck passed.
+- Full frontend test suite: 614 passed, 0 failed, including 3 new category
+  identity/mapping tests.
+- Next production build passed with live Shopify and review data after
+  enabling network access. Initial sandbox builds could not fetch upstream
+  data; that was an environment restriction, not a proven live-site outage.
+- Generated live-data category HTML checked: hair 5, skin 4, body 2, colour 1
+  product cards; skin/body context present.
+- A final production rebuild verifies the later metadata/header corrections.
+- git diff --check passed.
+- npm audit findings above remain open; passing functional tests does not
+  resolve them or establish that the site is secure.
+- Browser visual QA was unavailable in this session. This was a broad source,
+  catalog, content and HTTP audit, not an exhaustive line-by-line review,
+  penetration test, real-device performance audit or completed purchase test.
+
+PRIMARY SOURCES FOR THE POSITIONING BOUNDARY
+- Current Shopify listings, supplied workbook and local source files above.
+- Existing research references remain attached to each botanical guide.
+- NCCIH background on Ayurvedic evidence (general context, not verification
+  of these specific NatureMist products):
+  https://www.nccih.nih.gov/health/ayurvedic-medicine-in-depth
+- Shopify navigation guidance:
+  https://shopify.dev/docs/storefronts/themes/navigation-search
+
+SUGGESTED NEXT RELEASE ORDER
+1. Update vulnerable dependencies and verify compatibility.
+2. Confirm pack artwork/weights and all product and policy claims.
+3. Review the local category experience on desktop and mobile.
+4. Deploy the verified changes and check live category links and checkout.
+5. Expand skin/body purchase recommendations only when the current products'
+   intended-use documentation supports them.

@@ -27,33 +27,33 @@ export const ritualCards = [
 
 export const homeFaqs = [
   {
-    question: "What does single-botanical mean?",
-    answer:
-      "Each jar is designed around one clearly named plant powder. Final pack labels will confirm the botanical identity, plant part, net weight and batch information before launch.",
+    "category": "botanicals",
+    "question": "Is NatureMist only a hair-care store?",
+    "answer": "NatureMist is a botanical powder store rooted in Ayurvedic tradition. Explore hair, skin, body and botanical colour interests in our herb guide. The current product listings specify hair uses; the skin and body guides explain wider ingredient traditions and research."
   },
   {
-    question: "Which powder is best for a beginner?",
-    answer:
-      "Amla or Shikakai can be approachable starting points. Choose by ritual goal, introduce one botanical at a time, and always follow the final pack directions.",
+    "category": "botanicals",
+    "question": "Which botanicals are in the current collection?",
+    "answer": "Our single-botanical range includes Amla, Reetha, Shikakai, Hibiscus, Bhringraj and Indigo, alongside sets of these jars. Each has a different role. Check its product page for the ingredient, plant part, pack size and current availability."
   },
   {
-    question: "Can I combine NatureMist powders?",
-    answer:
-      "Yes, many traditional rituals use complementary powders. Start simply, keep notes on how your hair feels and follow the safety guidance for every ingredient in the blend.",
+    "category": "care-areas",
+    "question": "Can I use the current powders on my face or body?",
+    "answer": "The current listings describe hair uses. Our skin and body pages show relevant botanical traditions and ingredient research, including studies of extracts and formulated products. Those studies are not directions for applying the current raw powders to the face or body. Check with the care team for product-specific intended-use information."
   },
   {
-    question: "Can I use the powders on colour-treated or very light hair?",
-    answer:
-      "Natural pigments can interact with grey, blonde, bleached, porous or chemically coloured hair. Patch and strand test first, particularly with Amla, Hibiscus and Indigo.",
+    "category": "preparation",
+    "question": "How do I prepare a botanical powder?",
+    "answer": "Follow the directions for the exact product and intended application. A cleansing powder, hair pack and colour powder can require different amounts, mixers and timings. If the directions are missing or unclear, contact the care team before using it."
   },
   {
-    question: "Will Indigo make hair black?",
-    answer:
-      "Indigo alone does not guarantee black hair and may appear blue or green on light or grey hair. Darker tones commonly require a properly designed henna-led or two-step ritual.",
+    "category": "preparation",
+    "question": "Can I mix different powders or add kitchen ingredients?",
+    "answer": "A set of jars does not automatically provide a mixing recipe. Follow each label and any product-specific preparation guide. Do not assume one mixer, ratio or application time is suitable for every botanical."
   },
   {
-    question: "How should I store an opened jar?",
-    answer:
-      "Keep it tightly closed in a cool, dry place away from direct light. Always use a clean, dry spoon and never introduce water into the jar.",
-  },
+    "category": "preparation",
+    "question": "How should I store an opened jar?",
+    "answer": "Follow the storage and expiry details on the pack. Keep dry powder sealed away from moisture and use a clean, dry spoon. Prepare only the amount needed and follow the label for disposal of any wet preparation."
+  }
 ] as const;

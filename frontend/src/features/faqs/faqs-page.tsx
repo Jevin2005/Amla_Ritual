@@ -11,83 +11,72 @@ const inputClass =
 type FaqItem = {
   question: string;
   answer: string;
-  category: "botanicals" | "preparation" | "hair-types" | "orders";
+  category: "botanicals" | "preparation" | "care-areas" | "orders";
 };
 
 const FAQ_DATA: FaqItem[] = [
   {
-    category: "botanicals",
-    question: "What makes NatureMist botanicals different from commercial hair powders?",
-    answer:
-      "Every NatureMist powder is 100% single-origin, micro-milled from wildcrafted or shade-dried Indian botanicals. We never use preservatives, fragrances, silicones, dyes, or anti-caking agents. Each batch is triple-sieved for ultra-smooth paste application that rinses clean without grittiness.",
+    "category": "botanicals",
+    "question": "Is NatureMist only a hair-care store?",
+    "answer": "NatureMist is a botanical powder store rooted in Ayurvedic tradition. Explore hair, skin, body and botanical colour interests in our herb guide. The current product listings specify hair uses; the skin and body guides explain wider ingredient traditions and research."
   },
   {
-    category: "botanicals",
-    question: "How should I store my botanical powders once opened?",
-    answer:
-      "Store your jars in a cool, dry place away from direct sunlight and moisture. Ensure the inner lid is tightly sealed after every use. Our amber and frosted UV-protective glass preserves botanical polyphenol integrity for up to 18 months.",
+    "category": "botanicals",
+    "question": "Which botanicals are in the current collection?",
+    "answer": "Our single-botanical range includes Amla, Reetha, Shikakai, Hibiscus, Bhringraj and Indigo, alongside sets of these jars. Each has a different role. Check its product page for the ingredient, plant part, pack size and current availability."
   },
   {
-    category: "botanicals",
-    question: "Are these products certified pure and tested for heavy metals?",
-    answer:
-      "Yes. Every harvest batch undergoes independent third-party microbiological and heavy metal screening (lead, arsenic, mercury, cadmium) before milling to ensure absolute safety for hair, scalp, and skin.",
+    "category": "botanicals",
+    "question": "Where can I find testing, origin and certification information?",
+    "answer": "Check the current product label and listing for documented details. Contact our care team with the product and batch number if you need a specific report. Do not assume every product has the same certifications, processing method or testing records."
   },
   {
-    category: "preparation",
-    question: "How do I prepare an Amla or Shikakai hair mask at home?",
-    answer:
-      "Take 2–3 tablespoons of botanical powder. Slowly whisk in warm distilled water (or pure rose water / aloe juice) until it reaches a smooth, yogurt-like consistency. Let it rest for 10–15 minutes before applying to damp hair and scalp. Leave for 30–45 minutes, then rinse thoroughly with lukewarm water.",
+    "category": "preparation",
+    "question": "How do I prepare a botanical powder?",
+    "answer": "Follow the directions for the exact product and intended application. A cleansing powder, hair pack and colour powder can require different amounts, mixers and timings. If the directions are missing or unclear, contact the care team before using it."
   },
   {
-    category: "preparation",
-    question: "Which mixers work best with dry or oily scalps?",
-    answer:
-      "For dry hair and scalp, mix with fresh yogurt, coconut milk, or cold-pressed Castor/Almond oil for deep moisture. For oily scalps or clarifying washes, use warm green tea, aloe vera juice, or filtered water with a dash of apple cider vinegar.",
+    "category": "preparation",
+    "question": "Can I mix different powders or add kitchen ingredients?",
+    "answer": "A set of jars does not automatically provide a mixing recipe. Follow each label and any product-specific preparation guide. Do not assume one mixer, ratio or application time is suitable for every botanical."
   },
   {
-    category: "preparation",
-    question: "Do I still need a synthetic shampoo and conditioner?",
-    answer:
-      "Many practitioners transition to our Shikakai and Reetha ritual as a natural soapnut cleanser that gently washes away sebum without stripping the scalp's protective lipid barrier. You can alternate between natural herbal washes and gentle clean shampoos as preferred.",
+    "category": "preparation",
+    "question": "How should I store an opened jar?",
+    "answer": "Follow the storage and expiry details on the pack. Keep dry powder sealed away from moisture and use a clean, dry spoon. Prepare only the amount needed and follow the label for disposal of any wet preparation."
   },
   {
-    category: "hair-types",
-    question: "Will Amla or Bhringraj darken my blonde or chemically colored hair?",
-    answer:
-      "Pure Amla and Bhringraj are rich in natural tannins and phytonutrients. On very light blonde, platinum, or bleached porous hair, prolonged use can impart a subtle warm or deeper golden-ash tone. We recommend a discreet strand test behind your ear if your hair is chemically lightened.",
+    "category": "care-areas",
+    "question": "Can I use the current powders on my face or body?",
+    "answer": "The current listings describe hair uses. Our skin and body pages show relevant botanical traditions and ingredient research, including studies of extracts and formulated products. Those studies are not directions for applying the current raw powders to the face or body. Check with the care team for product-specific intended-use information."
   },
   {
-    category: "hair-types",
-    question: "Are these rituals safe for sensitive, eczema, or psoriasis-prone scalps?",
-    answer:
-      "Our botanicals are completely unfragranced and non-synthetic. However, because plant actives are potent, we always advise performing a 24-hour patch test inside the elbow before full scalp application.",
+    "category": "care-areas",
+    "question": "Does Ayurvedic heritage mean a product treats a skin or scalp condition?",
+    "answer": "No treatment claim follows from heritage alone. Our guides explain ingredients and care routines; they do not diagnose or treat a skin or scalp condition. A qualified healthcare professional can advise about a persistent condition or a previous reaction."
   },
   {
-    category: "orders",
-    question: "How are payments processed on the website?",
-    answer:
-      "All payment transactions, UPI (Google Pay, PhonePe, Paytm), Net Banking, and Credit/Debit cards are 100% encrypted and processed securely via Razorpay.",
+    "category": "care-areas",
+    "question": "How do I choose between a hair wash, a pack and botanical colour?",
+    "answer": "Reetha and Shikakai are listed for herbal hair washing. Amla, Hibiscus and Bhringraj are listed for hair packs. Indigo is listed for hair colouring. Check the exact product directions and any testing requirements before choosing a routine."
   },
   {
-    category: "orders",
-    question: "What is your shipping timeline and delivery coverage?",
-    answer:
-      "Orders are prepared and dispatched within 24–48 hours from our botanical dispensary. Domestic delivery across India typically takes 3–5 business days with tracked express couriers.",
+    "category": "orders",
+    "question": "How do I pay for my order?",
+    "answer": "Your bag continues to Shopify checkout. Checkout displays the payment methods available for your order, together with the final price, shipping and any applicable taxes or discounts."
   },
   {
-    category: "orders",
-    question: "What is your return and satisfaction policy?",
-    answer:
-      "Due to the pure, sealed botanical nature of our wellness products, unopened items in original packaging can be returned within 14 days of delivery. If an item arrived damaged, our Care Team will immediately dispatch a fresh replacement.",
-  },
+    "category": "orders",
+    "question": "Where can I check shipping and returns?",
+    "answer": "Read our Shipping & Returns page for the current store policy. Delivery options and charges are shown at checkout. For an existing order, use Track an order or contact our care team with your order reference."
+  }
 ];
 
 const CATEGORIES = [
   { id: "all", label: "All Questions" },
   { id: "botanicals", label: "Botanicals & Purity" },
   { id: "preparation", label: "Preparation & Usage" },
-  { id: "hair-types", label: "Hair & Scalp Types" },
+  { id: "care-areas", label: "Hair, Skin & Body" },
   { id: "orders", label: "Orders & Checkout" },
 ] as const;
 
@@ -118,14 +107,14 @@ export function FaqsPage() {
             Frequently Asked Questions
           </h1>
           <p className="mx-auto mt-6 max-w-[580px] text-[1.05rem] leading-[1.75] text-[var(--muted)]">
-            Explore complete guidance on traditional botanical preparation, scalp compatibility, purity standards, and order handoff.
+            Explore our botanicals, their intended uses, preparation guidance and ingredient research, along with practical help for your order.
           </p>
 
           {/* Search Box */}
           <div className="mx-auto mt-8 max-w-[540px]">
             <input
               type="search"
-              placeholder="Search questions (e.g., mixing, hair fall, delivery, color)..."
+              placeholder="Search questions (e.g., skin, body, preparation, delivery)..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className={inputClass}
@@ -212,10 +201,10 @@ export function FaqsPage() {
         {/* Bottom Consultation Callout */}
         <div className="mt-16 rounded-[var(--radius-lg)] border border-[var(--line)] bg-[radial-gradient(circle_at_90%_10%,rgba(183,212,90,0.18),transparent_40%),linear-gradient(135deg,var(--forest),var(--forest-dark))] p-[clamp(32px,5vw,56px)] text-center text-white">
           <h2 className="m-0 font-serif text-[clamp(1.8rem,3vw,2.5rem)] font-normal text-[var(--paper)]">
-            Still have questions about your hair ritual?
+            Still have questions about your botanicals?
           </h2>
           <p className="mx-auto mt-3 max-w-[520px] text-[0.95rem] leading-[1.7] text-white/80">
-            Our Ayurvedic hair experts are ready to curate a bespoke botanical combination tailored to your scalp type and climate.
+            Our care team can help you understand a product, its label directions and the ingredient guides for your area of interest.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-4">
             <Link

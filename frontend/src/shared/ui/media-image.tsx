@@ -8,6 +8,8 @@ import styles from "./media-image.module.css";
 type Props = Omit<ImageProps, "src" | "loader"> & {
   src: string;
   fallbackSrc?: string;
+  /** Transparent artwork should not acquire a rectangular loading background. */
+  loadingPlaceholder?: "shimmer" | "none";
   ref?: Ref<HTMLImageElement>;
 };
 
@@ -15,7 +17,7 @@ export function MediaImage({ src, fallbackSrc, ...props }: Props) {
   return <ImageAttempt key={src} src={src} fallbackSrc={fallbackSrc} {...props} />;
 }
 
-function ImageAttempt({ src, fallbackSrc, onLoad, onError, ...props }: Props) {
+function ImageAttempt({ src, fallbackSrc, loadingPlaceholder = "shimmer", onLoad, onError, ...props }: Props) {
   const [state, setState] = useState<{ failed: string[]; loadedAttempt?: string }>({ failed: [] });
   const sources = [...new Set([src, fallbackSrc, "/images/product-placeholder.svg"].filter((url): url is string => Boolean(url)))];
   const source = sources.find((url) => !state.failed.includes(`${url}:original`));
@@ -25,7 +27,7 @@ function ImageAttempt({ src, fallbackSrc, onLoad, onError, ...props }: Props) {
   const loading = state.loadedAttempt !== attempt;
 
   return <Image key={attempt} {...props} alt={props.alt} src={source}
-    className={loading ? [props.className, styles.loading].filter(Boolean).join(" ") : props.className}
+    className={loading && loadingPlaceholder === "shimmer" ? [props.className, styles.loading].filter(Boolean).join(" ") : props.className}
     aria-busy={loading || undefined}
     loader={!direct && isShopifyImage(source) ? shopifyImageLoader : undefined}
     unoptimized={direct}
