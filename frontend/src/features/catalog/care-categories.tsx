@@ -7,7 +7,7 @@ export function CareCategories() {
     <div className={styles.intro}>
       <p className={styles.eyebrow}>Ayurvedic botanical heritage</p>
       <h2>Find your way to botanical care.</h2>
-      <p>Explore the herbs in our store by your interest. Each guide explains the product's current use and its wider botanical story.</p>
+      <p>Explore the herbs in our store by your interest. Each guide explains the product&apos;s current use and its wider botanical story.</p>
     </div>
     <nav className={styles.grid} aria-label="Botanical care categories">
       {careCategories.map((category) => <Link key={category.slug} href={`/botanicals/${category.slug}`} className={styles.card}>

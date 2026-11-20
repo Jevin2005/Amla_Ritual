@@ -100,7 +100,7 @@ export function SiteFooter() {
             ))}
             <Link className={styles.link} href="/privacy">Privacy policy</Link>
             <Link className={styles.link} href="/terms">Terms of service</Link>
-            <div className={styles.preferences}>
+            <div id="footer-cookie-settings" className={styles.preferences}>
               <CookieSettings className={styles.cookieButton} />
             </div>
           </nav>

@@ -138,12 +138,10 @@
 .productDetails { display: grid; gap: 8px; min-width: 0; }
 .productDetails .eyebrow { --line-delay: 60ms; }
 .productDetails .productName { --line-delay: 120ms; }
-.productDetails .subtitle { --line-delay: 180ms; }
-.productDetails .disclosures { --line-delay: 240ms; }
+.productDetails .disclosures { --line-delay: 180ms; }
 .productName { margin: 0; color: var(--hero-heading); font-family: var(--hero-font-serif); font-size: clamp(34px, calc(4px + 2.083333vw), 44px); font-weight: 500; line-height: 1.1; letter-spacing: -.025em; }
 .productName a { color: inherit; text-decoration: none; }
 .productName a:hover { text-decoration: underline; text-underline-offset: 4px; }
-.subtitle { margin: 0 0 12px; color: var(--hero-body); font-size: clamp(14px, calc(5px + .625vw), 17px); line-height: 1.6; }
 .disclosures { display: grid; border-top: 1px solid var(--hero-line); }
 .disclosures details { border-bottom: 1px solid var(--hero-line); }
 .disclosures summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 52px; padding-block: 12px; color: var(--hero-heading); font-size: clamp(14px, calc(8px + .416667vw), 16px); font-weight: 500; line-height: 1.6; cursor: pointer; list-style: none; }
@@ -184,8 +182,8 @@
 .purchase[data-transition="slide"] { animation: slide var(--hero-content-duration, 1300ms) var(--ease) calc(100ms * var(--motion-duration, 1)) backwards; }
 .productDetails[data-transition="fade"] { animation: fade var(--hero-content-duration, 1300ms) ease backwards; }
 .productDetails[data-transition="slide"] { animation: fade var(--hero-content-duration, 1300ms) ease backwards; }
-.productDetails[data-transition="fade"] :is(.eyebrow, .productName, .subtitle, .disclosures) { animation: fade var(--hero-content-duration, 1300ms) var(--ease) calc(var(--line-delay, 0ms) * var(--motion-duration, 1)) backwards; }
-.productDetails[data-transition="slide"] :is(.eyebrow, .productName, .subtitle, .disclosures) { animation: slide var(--hero-content-duration, 1300ms) var(--ease) calc(var(--line-delay, 0ms) * var(--motion-duration, 1)) backwards; }
+.productDetails[data-transition="fade"] :is(.eyebrow, .productName, .disclosures) { animation: fade var(--hero-content-duration, 1300ms) var(--ease) calc(var(--line-delay, 0ms) * var(--motion-duration, 1)) backwards; }
+.productDetails[data-transition="slide"] :is(.eyebrow, .productName, .disclosures) { animation: slide var(--hero-content-duration, 1300ms) var(--ease) calc(var(--line-delay, 0ms) * var(--motion-duration, 1)) backwards; }
 .disclosures details[open] .disclosureBody { animation: slide 350ms var(--ease) backwards; }
 .hero[data-transition="none"] .disclosureBody { animation: none; }
 @keyframes modelEntrance { from { opacity: 0; transform: scale(.96) translateY(8px); } to { opacity: 1; transform: none; } }
@@ -219,7 +217,6 @@
   /* Give the model real rendering space, including room for its floating motion. */
   .model { height: clamp(280px, calc(100svh - 500px), 460px); }
   .productDetails { gap: 6px; }
-  .subtitle { margin-bottom: 6px; }
   .disclosures summary { min-height: 44px; padding-block: 10px; }
   .disclosureBody { padding-bottom: 12px; }
   .disclosureBody .formulation { margin-top: 6px; }
@@ -240,35 +237,17 @@
   .featuredHeader p { font-size: 9px; letter-spacing: .1em; }
   .model { height: clamp(240px, calc(100svh - 480px), 340px); }
   .productName { font-size: 28px; }
-  .subtitle { margin-bottom: 6px; font-size: 12px; line-height: 1.5; }
   .disclosures summary { font-size: 13px; }
   .disclosureBody { font-size: 12px; }
   .navigation { gap: 6px; }
   .dots { max-width: 128px; }
   .count { font-size: 11px; }
 }
+/* Compact screens pair the introduction and photograph, then give the
+   purchase controls and 3D showcase their own full-width rows. */
 @media (max-width: 900px) {
-  .hero { --hero-title-size: 48px; }
-  .layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: "copy" "scene" "purchase" "featured"; grid-template-rows: auto; gap: 32px; max-width: 680px; min-height: 0; padding: 40px 20px 48px; }
-  .copy { align-self: auto; }
-  .introEyebrow, .eyebrow { font-size: 10px; }
-  .tagline { margin-top: 12px; font-size: 24px; }
-  .description { font-size: 16px; }
-  .scene { max-width: 600px; margin: 0; }
-  .poster { height: clamp(420px, 95vw, 680px); }
-  .captionCopy strong { font-size: 13px; }
-  .captionCopy span { font-size: 11px; }
-  .purchase { width: 100%; max-width: 430px; margin-top: 0; }
-  .featured { gap: 20px; padding-top: 32px; border-top: 1px solid var(--hero-line); }
-  .featuredHeader p { font-size: 11px; }
-  .model { height: clamp(280px, 60vw, 380px); max-width: 420px; justify-self: center; }
-  .productName { font-size: 30px; }
-  .subtitle, .disclosures summary, .disclosureBody { font-size: 15px; }
-}
-/* Keep the desktop composition intact; compact screens use the reference's two rows. */
-@media (max-width: 900px) {
-  .hero { --hero-title-size: clamp(22px, 4.1vw, 36px); }
-  /* The same Shopify image keeps its natural top and bottom artwork. */
+  .hero { --hero-title-size: clamp(22px, 4.8vw, 36px); }
+  /* The original Shopify texture covers the whole section without distortion. */
   .mobileBackground { position: absolute; inset: 0; display: block; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
   .mobileBackground[data-ready="true"] { opacity: 1; }
   /* Retain the complete outgoing composition until its replacement is ready.
@@ -285,70 +264,82 @@
     animation-name: mediaSlide;
   }
   .layout {
-    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
-    grid-template-areas: "copy scene" "purchase scene" "featured featured";
-    grid-template-rows: auto auto 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+    grid-template-areas: "copy scene" "purchase purchase" "featured featured";
+    grid-template-rows: auto auto auto;
     align-content: start;
     column-gap: clamp(12px, 2.5vw, 24px);
     row-gap: 0;
-    max-width: none;
+    max-width: 800px;
     min-height: calc(var(--landing-height) - var(--header-height, 68px));
     padding: clamp(18px, 2.5vw, 24px) max(14px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
   }
-  .copy { align-self: end; padding-top: 16px; }
+  .copy { align-self: center; padding-block: 12px; }
   .introEyebrow, .description { display: none; }
   .copy h2 {
     font-family: var(--hero-font-sans);
     font-weight: 600;
-    line-height: 1.04;
-    letter-spacing: -.06em;
+    line-height: 1.1;
+    letter-spacing: -.045em;
   }
-  .productHeadline { overflow-wrap: normal; }
+  .productHeadline { overflow-wrap: anywhere; }
   .productHeadline[data-long-name="true"] { font-size: inherit; }
-  .tagline { margin-top: 2px; font-size: clamp(21px, 3.7vw, 34px); line-height: 1.05; letter-spacing: -.035em; }
-  .purchase { align-self: start; max-width: none; margin-top: 12px; padding-bottom: 16px; }
-  .scene { align-self: stretch; display: flex; align-items: stretch; max-width: none; }
-  .poster { width: 100%; height: auto; min-height: clamp(280px, 42vw, 390px); touch-action: pan-y pinch-zoom; }
+  .tagline { margin-top: 10px; font-size: clamp(21px, 3.7vw, 32px); line-height: 1.15; letter-spacing: -.025em; }
+  .purchase { align-self: start; width: 100%; max-width: none; margin-top: 16px; }
+  .scene { align-self: stretch; display: flex; align-items: stretch; max-width: none; margin: 0; }
+  .poster { width: 100%; height: auto; min-height: clamp(220px, 58vw, 380px); touch-action: pan-y pinch-zoom; }
   .posterBadge { top: auto; right: 10px; bottom: 12px; left: auto; transform: none; gap: 6px; padding: 7px 10px; font-size: 11px; }
   .sceneFooter { display: none; }
   /* Let the parent handle taps and vertical scrolling, even over the WebGL frame. */
   .heroPosterEffect[data-ready="true"] { pointer-events: none; }
   .featured {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: auto 1fr auto;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(4, auto);
     align-self: stretch;
     align-items: start;
-    column-gap: clamp(12px, 2.6vw, 24px);
-    row-gap: 12px;
-    margin-top: 24px;
-    padding-top: 20px;
+    gap: 12px;
+    width: 100%;
+    margin-top: 12px;
+    padding-top: 16px;
+    border-top: 1px solid var(--hero-line);
     scroll-margin-top: calc(var(--header-height, 68px) + 16px);
   }
-  .featuredHeader { grid-column: 1 / -1; }
-  .featuredHeader p { font-size: clamp(9px, 1.15vw, 11px); font-weight: 700; letter-spacing: .12em; }
+  .featuredHeader { grid-column: 1 / -1; width: 100%; max-width: 560px; justify-self: center; }
+  .featuredHeader p { font-size: clamp(10px, 1.25vw, 11px); font-weight: 600; letter-spacing: .08em; }
   .model {
-    grid-column: 1;
+    grid-column: 1 / -1;
     width: 100%;
-    height: clamp(270px, 40vw, 390px);
-    max-width: none;
+    height: clamp(310px, 86vw, 460px);
+    max-width: 560px;
+    justify-self: center;
     overflow: hidden;
     border: 0;
     border-radius: 0;
     background: transparent;
   }
-  .productDetails { grid-column: 2; gap: 5px; align-self: center; }
+  .productDetails { grid-column: 1 / -1; gap: 10px; width: 100%; max-width: 560px; justify-self: center; }
   .model img { object-fit: contain; }
-  .eyebrow { font-size: clamp(9px, 1.4vw, 12px); font-weight: 700; letter-spacing: .11em; }
-  .productName { font-size: clamp(22px, 3.8vw, 34px); line-height: 1.04; }
-  .subtitle { margin-bottom: 8px; font-size: clamp(9px, 1.4vw, 12px); font-weight: 600; line-height: 1.5; letter-spacing: .08em; text-transform: uppercase; }
-  .disclosures summary { min-height: 48px; padding-block: 9px; gap: 6px; border-radius: 0; font-family: var(--hero-font-serif); font-size: clamp(14px, 2vw, 18px); line-height: 1.3; }
+  .eyebrow { font-size: 11px; font-weight: 600; letter-spacing: .08em; }
+  .productName { font-size: clamp(30px, 5vw, 38px); line-height: 1.1; }
+  .disclosures summary { min-height: 52px; padding-block: 12px; gap: 12px; border-radius: 0; font-family: var(--hero-font-serif); font-size: 18px; line-height: 1.3; }
   .accordionIcon { flex-basis: 12px; width: 12px; }
-  .disclosureBody { padding-bottom: 12px; font-size: clamp(12px, 1.45vw, 14px); line-height: 1.55; overflow-wrap: anywhere; }
+  .disclosureBody { padding-bottom: 16px; font-size: 16px; line-height: 1.7; overflow-wrap: anywhere; }
   .disclosureBody ul, .disclosureBody ol { padding-left: 16px; }
-  .navigation { grid-column: 1 / -1; gap: 10px; }
-  .dots { max-width: min(220px, 55vw); }
-  .dots button { min-width: 44px; }
+  .navigation { grid-column: 1 / -1; flex-wrap: nowrap; gap: 8px; width: 100%; max-width: 390px; justify-self: center; }
+  .dots { flex: 1; min-width: 0; max-width: 264px; }
+  .dots button { flex: 1 0 clamp(32px, 9vw, 44px); min-width: 32px; }
+  .count { font-size: 12px; }
   .scene:is([data-transition="fade"], [data-transition="slide"]) .posterImage { animation: none; }
+}
+/* Wider touch screens have room for the model and its details side by side. */
+@media (min-width: 641px) and (max-width: 900px) {
+  .featured { grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); column-gap: 24px; }
+  .featuredHeader { max-width: none; }
+  .model { grid-column: 1; grid-row: 2; height: clamp(340px, 46vw, 410px); }
+  .productDetails { grid-column: 2; grid-row: 2; align-self: center; }
+  .eyebrow { font-size: 10px; }
+  .productName { font-size: clamp(30px, 4vw, 36px); }
+  .navigation { grid-row: 3; }
 }
 @keyframes mediaCrossfade { from { opacity: 0; transform: scale(1.035); } to { opacity: 1; transform: none; } }
 @keyframes mediaSlide { from { opacity: 0; transform: translate3d(4%, 0, 0) scale(1.035); } to { opacity: 1; transform: none; } }
@@ -356,8 +347,6 @@
   .layout { column-gap: 10px; padding-inline: max(10px, env(safe-area-inset-left)) max(10px, env(safe-area-inset-right)); }
   .hero { --hero-title-size: 21px; }
   .tagline { font-size: 20px; }
-  .featured { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 10px; }
-  .productName { font-size: 21px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .hero[data-arrival="true"] { scroll-margin-top: 0; }

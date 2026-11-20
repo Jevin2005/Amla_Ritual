@@ -167,7 +167,9 @@ export function PreviousProductHero({ products, settings }: { products: Product[
         if (context) {
           canvas.width = size.width;
           canvas.height = size.height;
-          paintBackground(context, image, size.width, size.height, "edges");
+          // Use the original texture throughout, with the same proportional
+          // cover crop as the image fallback, instead of a sampled-color fill.
+          paintBackground(context, image, size.width, size.height, "cover");
           canvas.dataset.ready = "true";
         }
         // If canvas is unavailable, the decoded image remains a complete fallback.
@@ -357,7 +359,7 @@ export function PreviousProductHero({ products, settings }: { products: Product[
           data-layer={activeTransition ? slide.heroEntryId === product.heroEntryId ? "incoming" : "outgoing" : "current"}
           data-active={transitionReady} data-transition={animation}>
           <Image ref={(node) => { if (node) backgroundImages.current.set(slide.heroEntryId, node); else backgroundImages.current.delete(slide.heroEntryId); }}
-            src={slide.heroBackground.url} alt="" fill sizes="100vw" loading="eager" className={styles.backgroundImage} onLoad={() => markReady(slide.heroBackground.url)} />
+            src={slide.heroBackground.url} alt="" fill sizes="(max-width: 900px) 300vh, 100vw" loading="eager" className={styles.backgroundImage} onLoad={() => markReady(slide.heroBackground.url)} />
           <canvas ref={(node) => { if (node) mobileBackgrounds.current.set(slide.heroEntryId, node); else mobileBackgrounds.current.delete(slide.heroEntryId); }} className={styles.mobileBackground} />
         </div>)}
         {visited && mediaReady && effectsReady && !compactViewport && finePointer && slides.length > 1 && transitioning && webgl && (
@@ -367,7 +369,7 @@ export function PreviousProductHero({ products, settings }: { products: Product[
             selected={index}
             active={inView && pageVisible}
             duration={heroTransitionDuration}
-            fit={compactViewport ? "edges" : "cover"}
+            fit="cover"
             className={styles.heroSheryBackground}
           />
         )}
@@ -487,7 +489,6 @@ export function PreviousProductHero({ products, settings }: { products: Product[
           <div className={styles.productDetails} key={`details-${product.heroEntryId}`} data-transition={animation}>
             <p className={styles.eyebrow}>{product.hero?.eyebrow || "Botanical care"}</p>
             <h3 className={styles.productName}><Link href={`/shop/${product.slug}`} onClick={() => { if (product.id) track("select_item", { item_id: product.id }); }}>{product.name}</Link></h3>
-            {(product.subtitle || product.size) && <p className={styles.subtitle}>{[product.subtitle, product.size].filter(Boolean).join(" · ")}</p>}
             <div className={styles.disclosures}>
               {(description || product.benefits.length > 0) && <details name="hero-product-details">
                 <summary>Why you’ll love it <span className={styles.accordionIcon} aria-hidden="true" /></summary>
@@ -535,10 +536,10 @@ export function PreviousProductHero({ products, settings }: { products: Product[
           <Image src={upcoming.heroPoster.url} fallbackSrc={upcoming.featuredImage?.url} alt="" fill
             sizes="(max-width: 900px) 46vw, (max-width: 1100px) 34vw, 38vw" loading="eager" fetchPriority="low"
             onLoad={() => markReady(upcoming.heroPoster.url)} />
-          <Image src={upcoming.heroBackground.url} alt="" fill sizes="100vw" loading="eager" fetchPriority="low"
+          <Image src={upcoming.heroBackground.url} alt="" fill sizes="(max-width: 900px) 300vh, 100vw" loading="eager" fetchPriority="low"
             onLoad={() => markReady(upcoming.heroBackground.url)} />
           {upcoming.featuredImage?.url && upcoming.featuredImage.url !== upcoming.heroPoster.url && (
-            <Image src={upcoming.featuredImage.url} alt="" fill sizes="(max-width: 900px) 40vw, 28vw" loading="eager" fetchPriority="low" />
+            <Image src={upcoming.featuredImage.url} alt="" fill sizes="(max-width: 600px) 94vw, (max-width: 640px) 560px, (max-width: 800px) calc(55vw - 29px), (max-width: 900px) 412px, 32vw" loading="eager" fetchPriority="low" />
           )}
         </div>
       )}

@@ -2,14 +2,45 @@ import styles from "./site-loading.module.css";
 
 export function BotanicalLoadingMark() {
   return <span className={styles.emblem} aria-hidden="true">
-    <span className={styles.orbit} />
-    <svg className={styles.leaf} viewBox="0 0 100 120" fill="none">
-      <path className={styles.stem} d="M50 108V29M50 87 25 65M50 72l26-24M50 54 31 36" />
-      <path className={styles.petal} d="M50 39C33 28 40 13 50 5c11 12 15 24 0 34Z" />
-      <path className={styles.petal} d="M46 59C21 59 17 44 17 28c22 4 33 13 29 31Z" />
-      <path className={styles.petal} d="M54 76c-4-23 11-35 33-39-1 23-12 36-33 39Z" />
-      <path className={styles.petal} d="M46 93C22 94 9 78 9 59c26 4 39 15 37 34Z" />
-      <path className={styles.veins} d="m50 29 0-13M25 40l14 12m37-4L61 67M19 69l20 17" />
+    <svg className={styles.artwork} viewBox="0 0 160 160" fill="none" focusable="false">
+      <circle className={styles.ringTrack} cx="80" cy="80" r="70" />
+      <g className={styles.orbit}>
+        <circle className={styles.ringArc} cx="80" cy="80" r="70" pathLength="100" />
+      </g>
+      <g className={styles.sprig}>
+        <path className={styles.stem} d="M80 127V65" />
+        {/* Local (0, 0) is both the leaf base and its fixed stem junction. */}
+        <g transform="translate(80 108)">
+          <g className={styles.petalGroup}>
+            <path className={styles.petal} d="M0 0C-20 2-36-13-39-32C-17-30-2-17 0 0Z" />
+            <path className={styles.vein} d="M0 0C-10-10-20-19-31-26" />
+          </g>
+        </g>
+        <g transform="translate(80 108) scale(-1 1)">
+          <g className={styles.petalGroup}>
+            <path className={styles.petal} d="M0 0C-20 2-36-13-39-32C-17-30-2-17 0 0Z" />
+            <path className={styles.vein} d="M0 0C-10-10-20-19-31-26" />
+          </g>
+        </g>
+        <g transform="translate(80 85)">
+          <g className={`${styles.petalGroup} ${styles.upperLeaf}`}>
+            <path className={styles.petal} d="M0 0C-18 0-29-13-31-30C-13-27-1-13 0 0Z" />
+            <path className={styles.vein} d="M0 0C-7-10-16-18-24-24" />
+          </g>
+        </g>
+        <g transform="translate(80 85) scale(-1 1)">
+          <g className={`${styles.petalGroup} ${styles.upperLeaf}`}>
+            <path className={styles.petal} d="M0 0C-18 0-29-13-31-30C-13-27-1-13 0 0Z" />
+            <path className={styles.vein} d="M0 0C-7-10-16-18-24-24" />
+          </g>
+        </g>
+        <g transform="translate(80 65)">
+          <g className={`${styles.petalGroup} ${styles.crownLeaf}`}>
+            <path className={styles.petal} d="M0 0C-15-11-13-26 0-37C13-26 15-11 0 0Z" />
+            <path className={styles.vein} d="M0 0V-28" />
+          </g>
+        </g>
+      </g>
     </svg>
   </span>;
 }

@@ -241,7 +241,9 @@ function ModelStage({ model, settings = defaultHeroSettings, paused = false, eag
       alt={poster.altText || model.altText}
       fill
       loading={eager ? "eager" : "lazy"}
-      sizes={presentation === "gallery" ? "(max-width: 960px) 95vw, 48vw" : "(max-width: 900px) 40vw, 28vw"}
+      sizes={presentation === "gallery" ? "(max-width: 960px) 95vw, 48vw"
+        : showcase ? "(max-width: 600px) 94vw, (max-width: 640px) 560px, (max-width: 800px) calc(55vw - 29px), (max-width: 900px) 412px, 32vw"
+        : "(max-width: 900px) 40vw, 28vw"}
       className={styles.poster}
       onLoad={onPosterReady}
     />

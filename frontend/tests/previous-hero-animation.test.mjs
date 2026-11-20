@@ -92,9 +92,9 @@ function environment(options = {}) {
   const frames = new Map(), timers = new Map(), observers = new Set(), mutations = new Set();
   const mediaNodes = new Map();
   const makeCanvas = () => {
-    const canvas = eventTarget({ dataset: {}, paints: 0, getBoundingClientRect: () => ({ width: 390, height: 800 }) });
+    const canvas = eventTarget({ dataset: {}, paints: 0, draws: [], getBoundingClientRect: () => ({ width: 390, height: 800 }) });
     canvas.ownerDocument = { createElement: makeCanvas };
-    canvas.getContext = () => ({ canvas, drawImage() { canvas.paints++; }, fillRect() {}, createLinearGradient: () => ({ addColorStop() {} }) });
+    canvas.getContext = () => ({ canvas, drawImage(...args) { canvas.paints++; canvas.draws.push(args); }, fillRect() {}, createLinearGradient: () => ({ addColorStop() {} }) });
     return canvas;
   };
   const outgoing = options.outgoing ? {
@@ -486,11 +486,12 @@ test("mobile 3D loading waits for the actual reveal instead of geometric proximi
   env.dispose();
 });
 
-test("mobile changes retain outgoing images until the incoming poster and edge canvas are ready", () => {
+test("mobile changes retain the original background texture until the incoming media is ready", () => {
   const env = ready({ compact: true });
   env.flushFrames();
   const oldCanvas = env.mediaNodes.get("canvas:p0");
-  assert.ok(oldCanvas.paints > 0, "the mobile backdrop keeps the edge-composite renderer");
+  assert.ok(oldCanvas.paints > 0, "the mobile backdrop is painted before revealing it");
+  assert.ok(oldCanvas.draws.every((call) => call.length === 9 && call[3] > 1 && call[4] > 1), "each paint uses the original image region, never a sampled color or faded edge strip");
   env.click("Next featured product");
   env.load(products[1].heroPoster.url);
   env.load(products[1].heroBackground.url);

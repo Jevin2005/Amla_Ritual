@@ -76,10 +76,10 @@ export function HeroPurchase({
           </span>
           {hasPrice && currentCompareAtPaise && currentCompareAtPaise > currentPricePaise ? (
             <>
-              <span className="text-[0.95rem] text-[var(--muted)] line-through max-[900px]:text-[0.82rem]">
+              <span className={styles.comparePrice}>
                 {formatCurrency(currentCompareAtPaise, currencyCode)}
               </span>
-              <span className="rounded-full bg-[#2d6a2f]/15 px-2.5 py-0.5 text-[0.72rem] font-bold text-[#235825] max-[900px]:text-[0.65rem]">
+              <span className={styles.discount}>
                 {discountPercent}% OFF
               </span>
             </>
@@ -88,7 +88,7 @@ export function HeroPurchase({
         {hasPrice && (
           <div className="flex items-center gap-2 w-full text-[0.74rem]">
             {savingsPaise > 0 && (
-              <span className="font-semibold text-[#2d6a2f]">
+              <span className={styles.savings}>
                 Save {formatCurrency(savingsPaise, currencyCode)}
               </span>
             )}

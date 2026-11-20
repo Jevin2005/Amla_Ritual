@@ -12,5 +12,17 @@
 .card:hover { border-color: var(--botanical); background: #edf1e8; }
 .card:focus-visible { outline: 2px solid var(--botanical); outline-offset: 4px; }
 @media (max-width: 1100px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 540px) { .section { padding-inline: 20px; } .grid { grid-template-columns: 1fr; } .card h3 { margin-top: 10px; } .card p { margin-bottom: 16px; } }
+@media (max-width: 600px) {
+  .section { padding: 28px 16px; }
+  .intro { margin-bottom: 18px; }
+  .eyebrow { margin-bottom: 8px; font-size: .75rem; line-height: 1.4; }
+  .intro h2 { max-width: 24rem; font-size: clamp(1.8rem, 6vw, 2.25rem); line-height: 1.08; }
+  .intro > p:last-child { margin: 10px 0 0; font-size: .875rem; line-height: 1.5; }
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .card { min-width: 0; min-height: 146px; padding: 14px 10px; border-radius: 10px; }
+  .kind { font-size: .75rem; line-height: 1.35; }
+  .card h3 { margin: 10px 0 14px; font-size: clamp(1.25rem, 5.4vw, 1.65rem); line-height: 1.1; overflow-wrap: normal; }
+  .card p { display: none; }
+  .action { font-size: .8125rem; line-height: 1.4; text-underline-offset: 4px; }
+}
 @media (prefers-reduced-motion: reduce) { .card { transition: none; } }
