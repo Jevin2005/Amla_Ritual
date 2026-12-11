@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
   <meta name="x-apple-disable-message-reformatting">
-  <title>Your NatureMist Package Has Shipped — Private Tracking ID: {{ order.id }}</title>
+  <title>Your NatureMist Package Has Shipped — Order {{ order_name | escape }}</title>
   <!--[if mso]>
   <noscript>
     <xml>
@@ -55,7 +55,7 @@
 <body style="margin: 0; padding: 0; background-color: #f7f5f0;">
   <!-- Preview Text -->
   <div style="display: none; font-size: 1px; color: #f7f5f0; line-height: 1px; max-height: 0px; max-width: 0px; opacity: 0; overflow: hidden;">
-    Your NatureMist botanical formulation has shipped. Private Tracking ID: {{ order.id }}. Courier Tracking ID: {{ fulfillment.tracking_number }}.
+    Your NatureMist botanical formulation has shipped. Order: {{ order_name | escape }}. Courier Tracking ID: {{ fulfillment.tracking_number }}.
   </div>
 
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #f7f5f0;">
@@ -79,13 +79,12 @@
             </td>
           </tr>
 
-          <!-- Metadata Strip: Displays Unique Private Tracking ID -->
           <tr>
             <td style="background-color: #faf8f3; border-bottom: 1px solid #edeae1; padding: 14px 28px;">
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                 <tr>
                   <td align="left" style="font-size: 12px; color: #647366; text-transform: uppercase; letter-spacing: 0.08em;">
-                    Private Tracking ID: <strong style="color: #142f24; font-family: Consolas, Monaco, monospace; letter-spacing: 0.06em;">{{ order.id }}</strong>
+                    Order number: <strong style="color: #142f24; font-family: Consolas, Monaco, monospace; letter-spacing: 0.06em;">{{ order_name | escape }}</strong>
                   </td>
                   <td align="right" style="font-size: 12px; color: #647366;">
                     Status: <strong style="color: #2e6b3e;">Dispatched</strong>
@@ -104,11 +103,11 @@
               </h1>
               
               <p style="margin: 0 0 24px; font-size: 14px; line-height: 1.65; color: #4e5c51;">
-                Your botanical formulations have been carefully jar-sealed in UV-protective glass and handed over to our courier partner. You can follow live milestones on our website using your <strong>Private Tracking ID</strong> or via the <strong>Courier Tracking ID</strong> below.
+                View updates for your <strong>order number</strong> on our website after verifying the email used at checkout. Available courier details are below.
               </p>
 
               <!-- Courier Waybill & App Tracking Box -->
-              {% assign app_tracking_url = "https://www.naturemist.shop/track-order?ref=" | append: order.id %}
+              {% assign app_tracking_url = "https://www.naturemist.shop/track-order?ref=" | append: id %}
               <div style="background-color: #faf8f3; border: 1px solid #e6e2d8; border-radius: 8px; padding: 20px 24px; margin-bottom: 28px;">
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                   <tr>
@@ -124,7 +123,7 @@
                         Courier Partner: <strong>{{ fulfillment.tracking_company | default: "Priority Express Air" }}</strong>
                       </div>
                       <div style="font-size: 11px; color: #7f8e83; margin-top: 4px;">
-                        Private Tracking ID: <strong style="font-family: Consolas, monospace;">{{ order.id }}</strong>
+                        Order number: <strong style="font-family: Consolas, monospace;">{{ order_name | escape }}</strong>
                       </div>
                     </td>
                   </tr>
@@ -259,7 +258,7 @@
                   <td align="center" style="padding: 14px 0 10px; font-size: 12px;">
                     <a href="https://www.naturemist.shop/shop" target="_blank" style="color: #142f24; text-decoration: none; font-weight: 600; margin: 0 10px;">Shop Catalog</a> &bull;
                     <a href="https://www.naturemist.shop/rituals" target="_blank" style="color: #142f24; text-decoration: none; font-weight: 600; margin: 0 10px;">Ritual Finder</a> &bull;
-                    <a href="https://www.naturemist.shop/track-order?ref={{ order.id }}" target="_blank" style="color: #142f24; text-decoration: none; font-weight: 600; margin: 0 10px;">Track Package</a>
+                    <a href="https://www.naturemist.shop/track-order?ref={{ id }}" target="_blank" style="color: #142f24; text-decoration: none; font-weight: 600; margin: 0 10px;">Track Package</a>
                   </td>
                 </tr>
                 <tr>
@@ -274,9 +273,8 @@
 
         </table>
 
-        <!-- Unique Transaction Token (Prevents Gmail from collapsing footer into '...' trimmed content) -->
         <div style="display: none !important; mso-hide: all; font-size: 1px; color: #f7f5f0; line-height: 1px; max-height: 0px; max-width: 0px; opacity: 0; overflow: hidden;">
-          &#8203; NatureMist Shipment Verification: {{ order.id }}-{{ "now" | date: "%s" }} &bull; https://www.naturemist.shop
+          &#8203; NatureMist Order: {{ order_name | escape }} &bull; https://www.naturemist.shop
         </div>
 
       </td>

@@ -1,0 +1,134 @@
+NATUREMIST CUSTOMER TRACKING VERIFICATION
+
+Customer experience
+Customers use their existing Shopify order number, such as #9999. Notification
+emails display order_name, including the store's configured prefix or suffix.
+The tracking buttons retain Shopify's numeric internal order ID in the
+/track-order?ref= link for direct lookup. Previously emailed numeric tracking
+links remain supported. No extra customer tracking identifier is generated.
+
+A customer opens the email link or enters the order number, selects Verify email with
+Shopify, and completes Shopify's customer sign-in. Shopify manages code
+generation, email delivery, expiry and verification. An existing Shopify sign-in
+may be reused according to Shopify's session policy. The customer returns to the
+same NatureMist tracking page. This application reads only orders accessible to
+that authenticated customer and checks the requested order and customer ownership.
+
+Shopify configuration (required before deployment)
+1. Enable Shopify's current Customer accounts (not legacy password accounts).
+2. Open the Headless sales channel, select this storefront, and open Manage API
+   access > Customer Account API > Manage. Use this client ID, not the Admin API
+   or Dev Dashboard app client ID. A public client with PKCE is supported.
+3. Add this exact allowed redirect URL:
+   https://www.naturemist.shop/api/customer-account/callback
+   If Shopify asks for an allowed origin, use https://www.naturemist.shop.
+4. Configure these server environment variables on the production host. For
+   local development, use the HTTPS setup below. Never prefix them with NEXT_PUBLIC_:
+   SITE_URL=https://www.naturemist.shop
+   SHOPIFY_STORE_DOMAIN=amla-ritual.myshopify.com
+   SHOPIFY_CUSTOMER_ACCOUNT_CLIENT_ID=<public Customer Account client ID>
+   SHOPIFY_CUSTOMER_ACCOUNT_API_VERSION=2026-07
+   SHOPIFY_CUSTOMER_SESSION_SECRET=<32 random bytes encoded as base64>
+5. From the repository root, run:
+   npm run setup:customer-auth --workspace=frontend
+   This creates a private session-encryption key in frontend/.env.local only if
+   one is missing. It never prints the key. Copy it privately to the production
+   host's secret settings. All instances of one deployment must share the key.
+   Rotating it signs customers out of this app. It is not a tracking ID.
+6. Run npm run check:customer-auth --workspace=frontend. This checks required
+   configuration and the callback origin format, and prints the exact callback,
+   Javascript origin and tracking-page URL to use. It does not prove that Shopify
+   registered the client or accepted its redirect URL. Complete the sign-in test
+   below as well.
+
+Optional settings
+SHOPIFY_CUSTOMER_ACCOUNT_DOMAIN: only needed if Shopify discovery returns a
+custom customer-account hostname. Use the exact hostname, no scheme/path.
+SHOPIFY_CUSTOMER_ACCOUNT_CLIENT_SECRET: only for a client explicitly configured
+as confidential. Leave empty for a public Headless client.
+
+The production host must route traffic to SITE_URL's canonical HTTPS origin;
+an alternate hostname cannot share these host-only customer session cookies.
+Local development and "Invalid tracking request"
+The browser origin must exactly match SITE_URL, including the scheme, hostname
+and port. Opening http://localhost:3000 while SITE_URL is the production domain
+returns 403 "Invalid tracking request" before session or order lookup. Adding a
+Customer Account API client ID does not resolve this address mismatch.
+
+Shopify does not support localhost or HTTP Customer Account callback URLs.
+Changing SITE_URL to http://localhost:3000 alone cannot complete Shopify sign-in.
+To test the full flow locally:
+1. Run the local app and expose it through an HTTPS development tunnel, or use
+   an HTTPS staging deployment.
+2. Set SITE_URL in that environment to the exact HTTPS tunnel/staging origin.
+   Keep the production environment's SITE_URL as https://www.naturemist.shop.
+3. In Headless > storefront > Customer Account API > Manage, add that origin
+   followed by /api/customer-account/callback to the allowed Callback URLs.
+   For a web public client, add the same HTTPS origin to Javascript origins.
+   Keep the existing production callback and origin entries.
+4. Restart the local server and open /track-order using that HTTPS address,
+   not the localhost address. Complete Shopify sign-in there.
+5. If the tunnel address changes, update the local SITE_URL and Shopify entries
+   together. Never disable the origin check to bypass this setup.
+   Keep the local server and tunnel running during testing. Remove a retired
+   tunnel's callback and Javascript origin from Shopify when testing is finished.
+
+The app rejects HTTP and localhost callback origins in development as well as
+production. The setup checker explains this before sign-in, and development
+login errors provide the same setup guidance. Next.js allows only the configured
+HTTPS development hostname for its live reload resources; customer API requests
+still require the exact SITE_URL origin and a verified customer session.
+
+Email notification setup
+The two saved files in docs/email-templates/ use Shopify's documented notification
+email variable order_name with the escape filter for visible order numbers and
+the footer reference. Links continue to use the numeric id variable; the visible
+# character is never placed directly in a URL. Email verification remains required
+before viewing private order details. The courier's separate tracking number/AWB
+is unchanged.
+
+This migration updates local templates only. It has not been applied to Shopify's
+live notification settings, and no emails have been sent. Preview the Order
+confirmation and Shipping confirmation templates in Shopify, confirm that the
+displayed order number and Track button refer to the same test order, and save
+the reviewed templates there before release.
+
+Security behavior
+- Both /api/track-order and /api/shopify/track-order require a verified session.
+- /api/reviews/verify-buyer uses the signed-in customer's own orders, exact
+  product IDs and verified email. It never searches all customers by typed email,
+  returns an order ID, or grants a test-email bypass.
+- All customer responses are private/no-store. No Admin token fallback exists.
+- OAuth uses state, nonce, PKCE and signature/issuer/audience checks. Customer
+  access tokens are held in encrypted, HTTP-only, Secure production cookies.
+- Verification expires within one hour or earlier if the upstream token expires.
+  No refresh token is stored. Shopify's own session may last longer.
+- Missing configuration or unavailable Shopify authentication fails closed.
+  Consequently, do not deploy before the client and callback are configured.
+- Large order histories are paginated with a bounded request budget. Exhaustion
+  reports temporary unavailability rather than falsely reporting no purchase.
+- Existing Judge.me submission/publication and browser-local review storage are
+  separate from this access-control change; it is not a publication-integrity fix.
+
+Release verification
+1. Run npm run lint, npm run typecheck and npm run build from the root.
+2. In frontend, run node --test tests/*.test.mjs.
+3. With a test customer's own order, open its email tracking link in a private
+   browser. No order details should appear until Shopify sign-in succeeds.
+4. Verify the returned page shows the correct Shopify order number, courier and
+   items. Test both order-number entry and an existing numeric email link, plus
+   code cancellation and expired access.
+5. While signed in as a different test customer, request that order number and
+   numeric link. Expect a generic not-found response without customer/order
+   details from either alias.
+6. Open a product review form. Verify it uses the signed-in customer's email and
+   only confirms a purchase for the exact product. Do not test on unrelated real
+   customer records or send unsolicited codes.
+7. Repeat the flow on the deployed canonical hostname. Automated tests use
+   simulated Shopify responses and cannot prove real code delivery or callbacks.
+
+References
+https://shopify.dev/docs/storefronts/headless/building-with-the-customer-account-api/getting-started
+https://shopify.dev/docs/api/customer/2026-07
+https://shopify.dev/docs/api/customer/2026-07/queries/order
+https://help.shopify.com/en/manual/fulfillment/setup/notifications/email-variables

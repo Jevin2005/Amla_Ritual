@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import type { Product } from "@/domain/catalog/products";
 import type { CustomerReview, ReviewRating } from "@/domain/reviews/custom-reviews";
 import {
@@ -23,35 +23,33 @@ export function WriteReviewModal({
   isOpen,
   onClose,
   onSubmitSuccess,
-  defaultEmail = "",
 }: WriteReviewModalProps) {
   const [rating, setRating] = useState<ReviewRating>(5);
   const [hoverRating, setHoverRating] = useState<number | null>(null);
   const [name, setName] = useState("");
-  const [email, setEmail] = useState(defaultEmail);
+  const [email, setEmail] = useState("");
   const [quote, setQuote] = useState("");
   const [photos, setPhotos] = useState<string[]>([]);
   const [videoUrl, setVideoUrl] = useState<string>("");
   const [videoName, setVideoName] = useState<string>("");
   const [isDragging, setIsDragging] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSigningIn, setIsSigningIn] = useState(false);
+  const [canSwitchAccount, setCanSwitchAccount] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [verificationStatus, setVerificationStatus] = useState<
-    "idle" | "checking" | "verified" | "failed"
+    "idle" | "checking" | "verified" | "failed" | "authentication_required"
   >("idle");
   const [verificationError, setVerificationError] = useState("");
 
   const fileInputRef = useRef<HTMLInputElement>(null);
-
-  const [prevDefaultEmail, setPrevDefaultEmail] = useState(defaultEmail);
-  if (defaultEmail !== prevDefaultEmail) {
-    setPrevDefaultEmail(defaultEmail);
-    if (defaultEmail) {
-      setEmail(defaultEmail);
-      setVerificationStatus("idle");
-      setVerificationError("");
-    }
-  }
+  const verificationRequestNumber = useRef(0);
+  const activeVerification = useRef<AbortController | null>(null);
+  const signInPending = useRef(false);
+  const cancelVerification = useCallback(() => {
+    verificationRequestNumber.current++;
+    activeVerification.current?.abort();
+  }, []);
 
   // Handle ESC key to close
   useEffect(() => {
@@ -63,96 +61,145 @@ export function WriteReviewModal({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, onClose]);
 
-  // Verify buyer purchase against Shopify store orders
-  const verifyBuyerPurchase = async (emailToVerify: string): Promise<boolean> => {
-    const cleanEmail = emailToVerify.trim();
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!cleanEmail || !emailRegex.test(cleanEmail)) {
-      setVerificationStatus("failed");
-      setVerificationError("Please enter a valid email address (e.g. name@domain.com).");
-      return false;
-    }
-
+  // The server uses the authenticated Shopify customer, never a typed email.
+  const verifyBuyerPurchase = useCallback(async (): Promise<string | null> => {
+    const currentRequest = ++verificationRequestNumber.current;
+    activeVerification.current?.abort();
+    const controller = new AbortController();
+    activeVerification.current = controller;
     setVerificationStatus("checking");
     setVerificationError("");
+    setCanSwitchAccount(false);
 
     try {
       const res = await fetch("/api/reviews/verify-buyer", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          email: cleanEmail,
           productSlug: product.slug,
           productName: product.name,
           productId: product.id,
         }),
+        cache: "no-store",
+        signal: controller.signal,
       });
 
       const data = await res.json();
+      if (currentRequest !== verificationRequestNumber.current) return null;
 
-      if (res.ok && data.verified === true) {
+      if (res.status === 401 && data.authenticationRequired === true) {
+        setVerificationStatus("authentication_required");
+        setVerificationError("Verify your checkout email with Shopify before writing your review.");
+        return null;
+      }
+      if (res.ok && data.verified === true && typeof data.customerEmail === "string" && data.customerEmail.includes("@")) {
         setVerificationStatus("verified");
         setVerificationError("");
-        if (data.customerName && !name.trim()) {
-          setName(data.customerName);
-        }
-        return true;
+        setEmail(data.customerEmail);
+        if (typeof data.customerName === "string") setName((previous) => previous.trim() ? previous : data.customerName);
+        return data.customerEmail;
       } else {
         setVerificationStatus("failed");
+        if (res.ok && data.verified === false) setCanSwitchAccount(true);
         const msg =
           data.error ||
-          `No verified purchase of ${product.name} found for this email. Only verified buyers who ordered this product can submit a review.`;
+          `No verified purchase of ${product.name} was found for your signed-in account.`;
         setVerificationError(msg);
-        return false;
+        return null;
       }
-    } catch (err) {
-      console.error("Verification error:", err);
+    } catch {
+      if (controller.signal.aborted || currentRequest !== verificationRequestNumber.current) return null;
       setVerificationStatus("failed");
       setVerificationError("Unable to verify purchase right now. Please check your connection.");
-      return false;
+      return null;
+    }
+  }, [product.id, product.name, product.slug]);
+
+  // Check the existing session on opening; signing in always requires a click.
+  useEffect(() => {
+    if (!isOpen) return;
+    let isMounted = true;
+    queueMicrotask(() => {
+      if (!isMounted) return;
+      if (new URL(window.location.href).searchParams.get("authError") === "verification_failed") {
+        setVerificationStatus("authentication_required");
+        setVerificationError("Email verification was not completed. Please try again with the email used at checkout.");
+      } else {
+        void verifyBuyerPurchase();
+      }
+    });
+    return () => {
+      isMounted = false;
+      cancelVerification();
+    };
+  }, [isOpen, verifyBuyerPurchase, cancelVerification]);
+
+  useEffect(() => {
+    const restore = () => { signInPending.current = false; setIsSigningIn(false); };
+    window.addEventListener("pageshow", restore);
+    return () => window.removeEventListener("pageshow", restore);
+  }, []);
+
+  const signInToReview = async () => {
+    if (signInPending.current) return;
+    signInPending.current = true;
+    setIsSigningIn(true);
+    setErrorMessage("");
+    try {
+      const pathname = window.location.pathname;
+      const returnTo = /^\/shop\/[^/]+$/.test(pathname) ? `${pathname}?review=true` : "/reviews";
+      const response = await fetch("/api/customer-account/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ returnTo }),
+        cache: "no-store",
+      });
+      const data = await response.json();
+      if (!response.ok || typeof data.url !== "string") {
+        throw new Error(data.error || "Email verification is temporarily unavailable. Please try again.");
+      }
+      const destination = new URL(data.url);
+      if (destination.protocol !== "https:" || destination.username || destination.password) {
+        throw new Error("Email verification is temporarily unavailable. Please try again.");
+      }
+      window.location.assign(destination.href);
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : "Unable to open email verification. Please try again.");
+      signInPending.current = false;
+      setIsSigningIn(false);
     }
   };
 
-  const productSlug = product.slug;
-  const productName = product.name;
-  const productId = product.id;
-
-  // Auto-verify if default email is provided upon opening modal
-  useEffect(() => {
-    if (!defaultEmail || !defaultEmail.includes("@")) return;
-
-    let isMounted = true;
-    const checkOnMount = async () => {
-      try {
-        const res = await fetch("/api/reviews/verify-buyer", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            email: defaultEmail.trim(),
-            productSlug,
-            productName,
-            productId,
-          }),
-        });
-        const data = await res.json();
-        if (!isMounted) return;
-        if (res.ok && data.verified === true) {
-          setVerificationStatus("verified");
-          setVerificationError("");
-          if (data.customerName) {
-            setName((prev) => (prev.trim() ? prev : data.customerName));
-          }
-        }
-      } catch {
-        // ignore on mount
+  const switchCustomerEmail = async () => {
+    if (signInPending.current) return;
+    signInPending.current = true;
+    setIsSigningIn(true);
+    setErrorMessage("");
+    cancelVerification();
+    try {
+      const response = await fetch("/api/customer-account/logout", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({}), cache: "no-store",
+      });
+      const data = await response.json();
+      if (!response.ok || data.success !== true || typeof data.customerAccountUrl !== "string") {
+        throw new Error(data.error || "Unable to open your Shopify account. Please try again.");
       }
-    };
-
-    void checkOnMount();
-    return () => {
-      isMounted = false;
-    };
-  }, [defaultEmail, productSlug, productName, productId]);
+      const destination = new URL(data.customerAccountUrl);
+      if (destination.protocol !== "https:" || !destination.hostname.endsWith(".myshopify.com") || destination.username || destination.password || destination.port || destination.pathname !== "/account") {
+        throw new Error("Unable to open your Shopify account. Please try again.");
+      }
+      setEmail("");
+      setName("");
+      setCanSwitchAccount(false);
+      setVerificationStatus("authentication_required");
+      setVerificationError("Verify your checkout email with Shopify before writing your review.");
+      window.location.assign(destination.href);
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : "Unable to open your Shopify account. Please try again.");
+      signInPending.current = false;
+      setIsSigningIn(false);
+    }
+  };
 
   if (!isOpen) return null;
 
@@ -259,16 +306,12 @@ export function WriteReviewModal({
     setIsSubmitting(true);
 
     try {
-      // Strictly verify: Only valid email & verified product purchase allowed
-      const isVerified =
-        verificationStatus === "verified"
-          ? true
-          : await verifyBuyerPurchase(email);
+      // Recheck ownership at submission in case the customer session expired.
+      const verifiedEmail = await verifyBuyerPurchase();
 
-      if (!isVerified) {
+      if (!verifiedEmail) {
         setErrorMessage(
-          verificationError ||
-            `Only verified buyers who purchased ${product.name} can submit a review. No matching order found for ${email.trim()}.`
+          "Please complete email verification and purchase confirmation before submitting your review."
         );
         setIsSubmitting(false);
         return;
@@ -290,7 +333,7 @@ export function WriteReviewModal({
               id: numericId || undefined,
               handle: product.shopifyHandle || product.slug,
               name: name.trim(),
-              email: email.trim(),
+              email: verifiedEmail,
               rating,
               title: product.name,
               body: quote.trim(),
@@ -398,8 +441,33 @@ export function WriteReviewModal({
         </div>
 
         {errorMessage && (
-          <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-[0.78rem] text-red-700">
+          <div role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-[0.78rem] text-red-700">
             {errorMessage}
+          </div>
+        )}
+
+        {verificationStatus === "authentication_required" && (
+          <div className="mt-4 rounded-xl border border-[var(--line)] bg-[var(--ivory)] p-4" role="status">
+            <p className="m-0 text-[0.8rem] font-semibold text-[var(--forest)]">{verificationError}</p>
+            <p className="mt-2 text-[0.72rem] leading-relaxed text-[var(--muted)]">
+              Shopify will email you a one-time sign-in code and return you here. Verify before writing: unsent review text and attachments are not saved when you leave this page.
+            </p>
+            <button type="button" onClick={() => void signInToReview()} disabled={isSigningIn} aria-busy={isSigningIn}
+              className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[var(--forest)] px-5 py-2.5 text-[0.74rem] font-bold text-[var(--paper)] disabled:opacity-50 cursor-pointer">
+              {isSigningIn ? "Opening verification…" : "Verify email with Shopify"}
+            </button>
+          </div>
+        )}
+
+        {canSwitchAccount && (
+          <div className="mt-4 rounded-xl border border-[var(--line)] bg-[var(--ivory)] p-4">
+            <p className="m-0 text-[0.76rem] leading-relaxed text-[var(--muted)]">
+              If you ordered with another email, open your Shopify account, choose Profile → Sign out, then return to this product to verify with your checkout email. Unsent review text and attachments are not saved when you leave.
+            </p>
+            <button type="button" onClick={() => void switchCustomerEmail()} disabled={isSigningIn} aria-busy={isSigningIn}
+              className="mt-3 inline-flex min-h-[44px] items-center justify-center rounded-full border border-[var(--line)] px-5 py-2.5 text-[0.74rem] font-bold text-[var(--forest)] disabled:opacity-50 cursor-pointer">
+              {isSigningIn ? "Opening Shopify account…" : "Use another email"}
+            </button>
           </div>
         )}
 
@@ -662,19 +730,9 @@ export function WriteReviewModal({
                   type="email"
                   required
                   value={email}
-                  onChange={(e) => {
-                    setEmail(e.target.value);
-                    if (verificationStatus !== "idle") {
-                      setVerificationStatus("idle");
-                      setVerificationError("");
-                    }
-                  }}
-                  onBlur={() => {
-                    if (email.trim() && email.includes("@")) {
-                      void verifyBuyerPurchase(email);
-                    }
-                  }}
-                  placeholder="your.email@example.com"
+                  readOnly
+                  aria-describedby="review-email-help"
+                  placeholder="Filled after Shopify email verification"
                   className={`w-full rounded-xl border px-3.5 py-2.5 text-[0.84rem] text-[var(--charcoal)] placeholder:text-[var(--muted)] focus:outline-none focus:ring-2 transition-colors ${
                     verificationStatus === "verified"
                       ? "border-emerald-500 bg-emerald-50/20 focus:border-emerald-600 focus:ring-emerald-500/20"
@@ -690,6 +748,7 @@ export function WriteReviewModal({
                   </span>
                 )}
               </div>
+              <p id="review-email-help" className="mt-1 mb-0 text-[0.68rem] text-[var(--muted)]">Uses the email verified by your Shopify sign-in.</p>
               {verificationStatus === "verified" && (
                 <p className="mt-1 mb-0 flex items-center gap-1 text-[0.68rem] font-bold text-emerald-700">
                   <span>✓</span>
@@ -697,9 +756,10 @@ export function WriteReviewModal({
                 </p>
               )}
               {verificationStatus === "failed" && verificationError && (
-                <p className="mt-1 mb-0 text-[0.68rem] font-medium text-red-600 leading-snug">
-                  {verificationError}
-                </p>
+                <div className="mt-1 text-[0.68rem] font-medium leading-snug">
+                  <p className="m-0 text-red-600" role="alert">{verificationError}</p>
+                  <button type="button" onClick={() => void verifyBuyerPurchase()} className="mt-2 min-h-[36px] font-bold text-[var(--forest)] underline underline-offset-2 cursor-pointer">Check purchase again</button>
+                </div>
               )}
             </div>
           </div>
@@ -719,7 +779,7 @@ export function WriteReviewModal({
             </button>
             <button
               type="submit"
-              disabled={isSubmitting || verificationStatus === "checking"}
+              disabled={isSubmitting || isSigningIn || verificationStatus !== "verified"}
               className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[var(--forest)] px-7 py-2.5 text-[0.74rem] font-bold uppercase tracking-[0.12em] text-[var(--paper)] shadow-md transition-all hover:bg-[var(--forest-dark)] hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-50 cursor-pointer"
             >
               {isSubmitting

@@ -84,7 +84,7 @@ export const faqItems: FaqItem[] = [
   {
     id: "track-order", category: "orders",
     question: "How can I track my order?",
-    answer: "Open Track an order and use the Tracking ID provided in your order confirmation. If you cannot find it or the tracking details are unclear, contact our care team with your order reference and the email address used at checkout.",
+    answer: "Open Track an order and enter your order number, such as #9999. Select Verify email with Shopify and use your checkout email. You will return here to see your order. Older tracking links still work. Contact our care team if you need help.",
     links: [{ label: "Track an order", href: "/track-order" }],
   },
   {

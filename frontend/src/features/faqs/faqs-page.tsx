@@ -49,7 +49,7 @@ export function FaqsPage() {
           </div>
           <div className={styles.sidebarHelp}>
             <p className={styles.helpTitle}>Looking for your order?</p>
-            <p>Keep your Tracking ID from the order confirmation handy.</p>
+            <p>Keep your order number and checkout email handy for verification.</p>
             <Link href="/track-order">Track an order</Link>
           </div>
         </div>
