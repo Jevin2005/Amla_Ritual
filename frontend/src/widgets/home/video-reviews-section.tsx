@@ -256,23 +256,6 @@ function VideoStoryCard({
   );
 }
 
-function selectBestHomeReviews(
-  reviews: readonly CustomerReview[],
-  limit = 8,
-): CustomerReview[] {
-  // Prioritize 5-star ratings, verified badges, and diverse product reviews
-  const sorted = [...reviews].sort((a, b) => {
-    if (a.featuredOnHome && !b.featuredOnHome) return -1;
-    if (!a.featuredOnHome && b.featuredOnHome) return 1;
-    if (b.rating !== a.rating) return b.rating - a.rating;
-    if (a.verified && !b.verified) return -1;
-    if (!a.verified && b.verified) return 1;
-    return 0;
-  });
-
-  return sorted.filter((r) => r.featuredOnHome !== false).slice(0, limit);
-}
-
 function selectBestHomeVideos(
   videos: readonly VideoReview[],
   limit = 6,
@@ -286,7 +269,7 @@ function selectBestHomeVideos(
   return sorted.filter((v) => v.featuredOnHome !== false).slice(0, limit);
 }
 
-export function VideoReviewsSection() {
+export function VideoReviewsSection({ featuredReviews = [] }: { featuredReviews?: CustomerReview[] } = {}) {
   const videoRef = useRef<HTMLDivElement>(null);
   const reviewRef = useRef<HTMLDivElement>(null);
   const [activeVideo, setActiveVideo] = useState<VideoReview | null>(null);
@@ -336,7 +319,9 @@ export function VideoReviewsSection() {
   }, [content.videoReviews, mergedReviews]);
 
   const videos = useMemo(() => selectBestHomeVideos(customerVideos, 6), [customerVideos]);
-  const reviews = useMemo(() => selectBestHomeReviews(mergedReviews, 8), [mergedReviews]);
+  const reviews = useMemo(() => featuredReviews.filter((review) =>
+    review.verified && review.verificationSource === "judgeme" && review.featuredOnHome === true,
+  ).slice(0, 8), [featuredReviews]);
   const videoCarousel = useCarousel(videoRef, videos.length);
   const reviewCarousel = useCarousel(reviewRef, reviews.length);
   const closeVideo = useCallback(() => setActiveVideo(null), []);
@@ -418,7 +403,7 @@ export function VideoReviewsSection() {
                 In their words
               </p>
               <h3 className="m-0 [font-family:var(--font-display)] text-[1.5rem] font-normal text-[var(--forest)]">
-                Top customer reviews
+                Selected verified reviews
               </h3>
             </div>
             <CarouselControls

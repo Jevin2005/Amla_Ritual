@@ -1,0 +1,50 @@
+{% comment %}Append after existing packing slip styles. Quantity does not change the number of product rows.{% endcomment %}
+{% assign nm_density = line_items_in_shipment | size %}
+{% for nm_item in line_items_in_shipment %}
+  {% capture nm_item_text %}{{ nm_item.title }} {{ nm_item.variant_title }} {{ nm_item.sku }}{% endcapture %}
+  {% assign nm_wraps = nm_item_text | size | divided_by: 65 %}
+  {% assign nm_density = nm_density | plus: nm_wraps %}
+{% endfor %}
+{% assign nm_note_weight = order.note | size | divided_by: 350 %}
+{% assign nm_density = nm_density | plus: nm_note_weight %}
+{% assign nm_address_weight = shipping_address.summary | size | divided_by: 180 %}
+{% assign nm_density = nm_density | plus: nm_address_weight %}
+<style id="naturemist-packing-adaptive-4x6">
+  :root {
+    --nm-body: 17pt; --nm-small: 14.5pt; --nm-brand: 28pt; --nm-order: 20pt;
+    --nm-gap: 2mm; --nm-row: 2mm;
+    {% if nm_density > 7 %}
+      --nm-body: 13pt; --nm-small: 12.5pt; --nm-brand: 22pt; --nm-order: 16pt;
+      --nm-gap: .7mm; --nm-row: .6mm;
+    {% elsif nm_density > 4 %}
+      --nm-body: 14.5pt; --nm-small: 13pt; --nm-brand: 24pt; --nm-order: 17pt;
+      --nm-gap: 1mm; --nm-row: .8mm;
+    {% elsif nm_density > 2 %}
+      --nm-body: 16pt; --nm-small: 14pt; --nm-brand: 26pt; --nm-order: 18pt;
+      --nm-gap: 1.5mm; --nm-row: 1.2mm;
+    {% endif %}
+  }
+  @page { size: 4in 6in; margin: 3mm; }
+  html, body, .wrapper { width: 100% !important; max-width: none !important; height: auto !important; min-height: 0 !important; overflow: visible !important; }
+  body { padding: 2mm 0 0 !important; font: var(--nm-body)/1.15 Arial, Helvetica, sans-serif !important; }
+  .header { gap: 3mm; padding-bottom: var(--nm-gap) !important; margin-bottom: var(--nm-gap) !important; }
+  .shop-title { font-size: var(--nm-brand) !important; }
+  .shop-title p { margin-bottom: .7mm !important; }
+  .shop-title::after { font-size: var(--nm-small) !important; letter-spacing: .6pt; }
+  .order-title p { font-size: var(--nm-small) !important; line-height: 1.15 !important; }
+  .order-title p:first-child { font-size: var(--nm-order) !important; }
+  .customer-addresses { margin: var(--nm-gap) 0 !important; }
+  .address-detail { font-size: var(--nm-body) !important; line-height: 1.15 !important; }
+  .subtitle-bold { font-size: var(--nm-small) !important; margin: 0 0 .7mm !important; }
+  .order-container { margin: var(--nm-gap) 0 !important; }
+  .order-container-header { margin-bottom: .5mm !important; }
+  .flex-line-item { padding: var(--nm-row) 0 !important; break-inside: avoid; page-break-inside: avoid; }
+  .line-item-description-line { font-size: var(--nm-small) !important; line-height: 1.12 !important; }
+  .line-item-description-line:first-child { font-size: var(--nm-body) !important; }
+  .line-item-description-line p { line-height: 1.12 !important; }
+  .flex-line-item-quantity { font-size: var(--nm-body) !important; line-height: 1.12 !important; }
+  .notes, .missing-line-items-text { font-size: var(--nm-small) !important; line-height: 1.12 !important; margin: var(--nm-gap) 0 0 !important; }
+  .notes p, .notes .notes-details { margin: 0 0 .5mm !important; line-height: 1.12 !important; }
+  .footer { font-size: var(--nm-small) !important; line-height: 1.12 !important; margin-top: var(--nm-gap) !important; }
+  .footer p, .footer p:first-child { font-size: var(--nm-small) !important; margin: 0 0 .5mm !important; }
+</style>

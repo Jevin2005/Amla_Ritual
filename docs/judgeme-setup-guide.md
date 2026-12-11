@@ -1,5 +1,36 @@
 # Judge.me Review System Setup Guide
 
+## Homepage selected verified reviews
+
+The custom homepage written-review row reads Judge.me's public featured carousel
+and matches its review IDs against the published Widget API JSON. Only reviews
+with `verified_buyer: true` appear, with a shield checkmark and “Verified by
+Judge.me”. Up to eight eligible reviews retain the carousel's order, with no
+extra rating filter. Local reviews and Shopify `customer_review` flags do not
+grant Judge.me verification or enter this row. Video stories keep their existing
+Shopify source; the `/reviews` page continues to use its existing Judge.me widget.
+
+1. In Judge.me, open **Settings → Widgets → Reviews Carousel (Classic) → Review
+   curation**, select **Choose reviews manually**, and save. This was saved and
+   checked on 4 December 2026; the public featured feed was empty at that time.
+2. In **Reviews**, select a published review already verified by Judge.me, choose
+   **Add tags → Feature review**, and save. Feature each review you want considered.
+3. Allow approximately five minutes for cached content to refresh. If none of
+   the featured reviews are verified, the written-review row stays hidden.
+
+The free plan and existing public token are sufficient. No Gallery layout or
+private API token is required. The homepage streams the review section so an
+older featured review's paginated verification lookup does not block the rest
+of the page. Source requests are cached for five minutes. Failed lookups display
+no substitute reviews. Changing curation back to automatic would change the
+candidate selection; keep manual curation enabled for merchant-selected reviews.
+
+Sources: [Featuring a review](https://judge.me/help/en/articles/11785041-featuring-a-review),
+[Reviews Carousel](https://judge.me/help/en/articles/11553616-reviews-carousel),
+[Widget API](https://judge.me/api/docs).
+
+---
+
 This guide walks you through setting up **Judge.me Product Reviews** on your Shopify store and connecting it to your headless Next.js storefront.
 
 This gives your customers the ability to submit:

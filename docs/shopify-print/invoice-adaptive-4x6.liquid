@@ -1,0 +1,61 @@
+{% comment %}Append after the existing invoice styles. Adjust density without removing invoice data.{% endcomment %}
+{% assign nm_density = order.line_items | size %}
+{% for nm_item in order.line_items %}
+  {% assign nm_wraps = nm_item.title | size | divided_by: 65 %}
+  {% assign nm_density = nm_density | plus: nm_wraps %}
+{% endfor %}
+{% assign nm_note_weight = order.note | size | divided_by: 350 %}
+{% assign nm_density = nm_density | plus: nm_note_weight %}
+{% assign nm_address_weight = shipping_address | format_address | strip_html | size | divided_by: 180 %}
+{% assign nm_density = nm_density | plus: nm_address_weight %}
+{% if billing_address and shipping_address %}
+  {% assign nm_billing_text = billing_address | format_address %}
+  {% assign nm_shipping_text = shipping_address | format_address %}
+  {% if nm_billing_text != nm_shipping_text %}
+    {% assign nm_density = nm_density | plus: 2 %}
+  {% endif %}
+{% endif %}
+{% assign nm_transaction_weight = order.transactions | size %}
+{% assign nm_density = nm_density | plus: nm_transaction_weight %}
+<style id="naturemist-invoice-adaptive-4x6">
+  :root {
+    --nm-body: 15.5pt; --nm-small: 13.5pt; --nm-brand: 26pt; --nm-order: 19pt;
+    --nm-gap: 1.3mm; --nm-row: 1mm;
+    {% if nm_density > 7 %}
+      --nm-body: 12.75pt; --nm-small: 12.5pt; --nm-brand: 22pt; --nm-order: 16pt;
+      --nm-gap: .5mm; --nm-row: .4mm;
+    {% elsif nm_density > 4 %}
+      --nm-body: 13.5pt; --nm-small: 12.5pt; --nm-brand: 23pt; --nm-order: 17pt;
+      --nm-gap: .7mm; --nm-row: .6mm;
+    {% elsif nm_density > 2 %}
+      --nm-body: 14.5pt; --nm-small: 13pt; --nm-brand: 24pt; --nm-order: 18pt;
+      --nm-gap: 1mm; --nm-row: .8mm;
+    {% endif %}
+  }
+  @page { size: 4in 6in; margin: 3mm; }
+  html, body { width: 100% !important; max-width: none !important; height: auto !important; min-height: 0 !important; overflow: visible !important; }
+  body { padding: 2mm 0 0 !important; font: var(--nm-body)/1.12 Arial, Helvetica, sans-serif !important; }
+  p { margin: 0 0 var(--nm-gap) !important; overflow-wrap: anywhere; }
+  .columns:first-child { gap: 3mm; padding-bottom: var(--nm-gap) !important; margin-bottom: var(--nm-gap) !important; }
+  h1 { font-size: var(--nm-small) !important; line-height: 1.1 !important; letter-spacing: .6pt; }
+  h1::before { font-size: var(--nm-brand) !important; margin-bottom: .7mm !important; }
+  .columns:first-child p { font-size: var(--nm-small) !important; line-height: 1.15 !important; }
+  .columns:first-child p::first-line { font-size: var(--nm-order) !important; }
+  .columns:not(:first-child) { margin: 0 !important; }
+  .address { font-size: var(--nm-body) !important; line-height: 1.12 !important; margin: 0 0 var(--nm-gap) !important; }
+  .address:first-child { font-size: var(--nm-small) !important; padding-bottom: var(--nm-gap) !important; }
+  .address p { margin: 0 !important; }
+  .address strong, .address:nth-child(2) > strong::after { font-size: var(--nm-small); }
+  h2, h3 { font-size: var(--nm-body) !important; line-height: 1.1 !important; margin: var(--nm-gap) 0 .6mm !important; break-after: avoid; }
+  hr { margin: var(--nm-gap) 0 !important; }
+  .table-tabular { margin: .5mm 0 var(--nm-gap) !important; font-size: var(--nm-body) !important; }
+  .table-tabular th { font-size: var(--nm-small) !important; }
+  .table-tabular td, .table-tabular th { padding: var(--nm-row) .8mm !important; line-height: 1.12 !important; }
+  .table-tabular tr:has(td[colspan]) td { padding: .45mm .8mm !important; font-size: var(--nm-small) !important; }
+  .table-tabular tr:has(strong) td { font-size: var(--nm-body) !important; padding-top: .65mm !important; padding-bottom: .65mm !important; }
+  .table-tabular:has(th:nth-child(4)) td { font-size: var(--nm-small) !important; }
+  .subduedText { font-size: var(--nm-small) !important; line-height: 1.1 !important; }
+  h2 + p, body > div > p:last-child { font-size: var(--nm-small) !important; line-height: 1.12 !important; margin: var(--nm-gap) 0 0 !important; }
+  .table-tabular tr { break-inside: avoid; page-break-inside: avoid; }
+  .table-tabular thead { display: table-header-group; }
+</style>

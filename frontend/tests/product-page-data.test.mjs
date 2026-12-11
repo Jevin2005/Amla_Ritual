@@ -63,7 +63,7 @@ test("product page renders merchant formulation and uses saved SEO copy without 
   assert.match(html, />Botanical powder<\/span>/);
   assert.match(html, /Botanical Specifications/);
   assert.match(html, /About this item/);
-  assert.match(html, /How to prepare &amp; apply/);
+  assert.doesNotMatch(html, /How to prepare &amp; apply|Storage &amp; Safety Guidelines|product-use-title|Explore skin &amp; body traditions and research/);
   assert.match(html, /Frequently Asked Questions/);
   assert.equal(metadata.title, product.seoTitle);
   assert.equal(metadata.openGraph.title, product.seoTitle);

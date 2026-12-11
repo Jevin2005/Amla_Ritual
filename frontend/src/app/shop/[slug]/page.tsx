@@ -2,9 +2,7 @@ import React from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { globalSafety } from "@/domain/catalog/products";
 import { getBotanicalProfile } from "@/domain/catalog/botanical-uses";
-import { ProductUseGuide } from "@/features/catalog/product-use-guide";
 import {
   filterReviewsByProduct,
   getProductReviewSummary,
@@ -348,39 +346,8 @@ export default async function ProductPage(props: ProductPageProps) {
           </div>}
 
           {/* Main Purchase Actions (Inline & Seamless) */}
-          <ProductUseGuide product={product} />
           <div className="pt-1">
             <ProductDetailActions product={product} />
-          </div>
-
-          {/* Preparation & Storage Accordions */}
-          <div className="space-y-2">
-            {product.howTo.length > 0 && <details id="product-directions" className="group scroll-mt-[calc(var(--header-height)+24px)] rounded-2xl border border-[var(--line)] bg-[var(--paper)] p-4 transition-all max-[680px]:p-3 max-[680px]:rounded-xl" open>
-              <summary className="flex cursor-pointer list-none items-center justify-between [font-family:var(--font-display)] text-[1.12rem] font-normal text-[var(--forest)] [&::-webkit-details-marker]:hidden max-[680px]:text-[1rem]">
-                <span>How to prepare & apply</span>
-                <span className="text-base text-[var(--botanical)] transition-transform duration-300 group-open:rotate-45">＋</span>
-              </summary>
-              <ol className="mt-2.5 mb-0 space-y-1.5 pl-4 text-[0.82rem] text-[var(--muted)] max-[680px]:text-[0.75rem]">
-                {product.howTo.map((step) => (
-                  <li key={step} className="list-decimal leading-relaxed">
-                    {step}
-                  </li>
-                ))}
-              </ol>
-            </details>}
-
-            <details className="group rounded-2xl border border-[var(--line)] bg-[var(--paper)] p-4 transition-all max-[680px]:p-3 max-[680px]:rounded-xl">
-              <summary className="flex cursor-pointer list-none items-center justify-between [font-family:var(--font-display)] text-[1.12rem] font-normal text-[var(--forest)] [&::-webkit-details-marker]:hidden max-[680px]:text-[1rem]">
-                <span>Storage & Safety Guidelines</span>
-                <span className="text-base text-[var(--botanical)] transition-transform duration-300 group-open:rotate-45">＋</span>
-              </summary>
-              <div className="mt-2.5 text-[0.82rem] text-[var(--muted)] leading-relaxed max-[680px]:text-[0.75rem]">
-                {product.storage && <p className="m-0 font-medium text-[var(--forest)]">{product.storage}</p>}
-                <p className="mt-1.5 mb-0 text-[0.74rem] text-[var(--muted)]">
-                  {globalSafety}
-                </p>
-              </div>
-            </details>
           </div>
         </div>
       </section>

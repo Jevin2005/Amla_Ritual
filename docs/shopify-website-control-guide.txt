@@ -1,0 +1,375 @@
+NATUREMIST: SHOPIFY WEBSITE CONTROL GUIDE
+Checked: 24 November 2026
+
+WHAT WAS CHECKED
+
+This guide compares the current local frontend source with the connected
+NatureMist store's metafield definitions, metaobject definitions and three main
+editor entries. Store reads were read-only. The deployed website was not compared
+with this checkout, so an older deployment can behave differently.
+
+Your website is a custom Next.js frontend backed by Shopify. Shopify manages
+commerce and the content explicitly connected to this frontend. Online Store >
+Themes > Customize does not edit this frontend's layout. Do not upload the
+frontend folder as a Shopify theme.
+
+Metafield = an extra value attached to a product, such as ingredients.
+Metaobject = a reusable group of fields, such as the ingredient collage editor.
+Files = uploaded images, videos and models. An upload appears on the website only
+after it is selected in a field that the frontend uses.
+
+1. THE EDITORS TO USE
+
+Products > select product
+  Title, description, media, variants, selling price, compare-at price, stock,
+  status, product type, tags and search-engine listing.
+
+Products > select product > Metafields > View all
+  Product facts, benefits, instructions, product FAQs and individual hero slides.
+
+Content > Metaobjects > Storefront content > Homepage settings
+  Entry handle: main. Hero playback, 3D rotation and website motion settings.
+
+Content > Metaobjects > Ingredient clarity > Homepage ingredient section
+  Entry handle: main. Ingredient section wording, galleries, colors and effects.
+
+Content > Metaobjects > Botanical combos section > Homepage botanical book
+  Entry handle: main. Combo section headings, visibility, book animation and
+  the ordered list of Botanical combo entries.
+
+Content > Metaobjects > Botanical combo
+  Each pairing's name, ingredients line, caption, photo and included products.
+
+Content > Menus
+  Menus with handles main-menu and footer feed navigation, subject to the
+  frontend limitations described below.
+
+Content > Files
+  Upload/select media for the editors above.
+
+Settings > Policies
+  Privacy, terms, shipping and refund policy bodies used by website policy pages.
+
+Orders / Products / Discounts / Settings
+  Order handling, inventory, discount rules, payments and shipping configuration.
+
+2. EDIT OR ADD A PRODUCT
+
+1) Open Products and choose the product. For a new product, start as Draft.
+2) Enter its title, description and product media. Check the main image and alt
+   text. Set each variant's price, inventory and shipping information.
+3) Complete the existing product metafields. Use the keys below; the name shown
+   in Shopify can differ from the key used by the website.
+4) Save. When ready for public display, make it Active and publish it to the
+   Headless sales channel used by this website and the intended market.
+5) Check /shop and the product page, including every purchasable variant.
+   A Draft product is not visible through the ordinary public Storefront API.
+6) Allow roughly five minutes for catalog cache revalidation, then reload.
+   This is a cache interval, not an exact visibility guarantee.
+
+Main active product fields (all use namespace custom):
+
+  botanical_name       Botanical name; preferred over older botanical.
+  plant_part           Plant part.
+  net_quantity         Pack size; preferred over older size.
+  formulation          Formulation text.
+  subtitle             Short product/card subtitle.
+  short_description    Short summary.
+  ingredient           Ingredient declaration.
+  benefits             List: one benefit per item.
+  how_to_use           List: preparation steps in order; preferred over how_to.
+  mixers               List of mixing guidance.
+  suitable_for         List of suitable routines.
+  safety               List of precautions.
+  storage              Storage text.
+  concerns             List of ritual goals used by filtering/recommendations.
+  search_terms         List of search words.
+  ritual_step          Use Cleanse, Condition or Colour.
+  experience           Use Beginner, Familiar or Advanced.
+  color_considerations List of relevant color guidance.
+  texture              Texture description; installed definition is multi-line.
+  faqs                 JSON array with question and answer properties per entry.
+  meta_description     Search/social summary; currently takes priority over the
+                       standard Shopify SEO description when populated.
+
+Do not change inventory by editing a text label. Stock and purchase availability
+come from Shopify variants. Prices are edited in Shopify currency units (INR),
+not in the paise units used inside the frontend source.
+
+To hide the whole product: unpublish from the relevant Headless channel or set
+Draft. To hide only its homepage hero presence: set hero_enabled to false.
+
+3. TWO DIFFERENT HOMEPAGE HERO AREAS
+
+A. Opening rotating/scrolling jar showcase
+
+This uses custom.hero_enabled and custom.hero_order, plus product names/links.
+It recognizes Amla, Reetha, Indigo, Bhringraj, Hibiscus and Shikakai by name/slug.
+Its jar pictures are LOCAL files:
+  frontend/public/images/hero/naturemist-<botanical>-200g.png
+
+Changing Shopify product media or hero_poster does not replace those pictures.
+A new unrelated botanical will not automatically get an opening jar image.
+The opening motion is scroll/swipe driven; hero_duration does not set its timer.
+
+B. Following poster/background/3D product hero
+
+On the same product, set:
+  hero_enabled          True to include it.
+  hero_order            Smaller number appears earlier.
+  hero_poster           Select its poster image.
+  hero_background       Select its background image.
+  hero_model            Select its processed GLB model.
+  hero_duration         Saved slide duration, from 3 to 60 seconds.
+  hero_eyebrow          Small introductory label.
+  hero_headline_first   First headline line.
+  hero_headline_middle  Second headline line.
+  hero_headline_italic  Italic phrase.
+  hero_description     Hero description.
+  hero_badge_text       Product caption.
+  hero_badge_subtitle   Caption detail.
+
+All three media references are required for this second hero. The product must
+also be available to this website's Headless publication. Missing media excludes
+its slide; media is not borrowed from another product.
+
+Current code multiplies the saved slide interval by 1.2, and playback pauses
+during loading and interaction. A saved duration is not an exact wall-clock
+promise. Blank duration uses the global interval before that multiplier.
+
+Global controls in Homepage settings:
+  hero_autoplay, hero_interval, hero_auto_rotate, hero_rotation_speed,
+  hero_cursor_motion, hero_transition,
+  motion_enabled, motion_cursor, motion_duration, motion_intensity.
+
+Reduced-motion preferences can suppress animation. The global motion switch
+also stops automatic decorative motion. These controls do not change the
+website's section order or overall layout.
+
+The old Content > Metaobjects > Homepage hero editor is not queried by the
+current source. Editing its two saved entries will not update these heroes.
+
+4. INGREDIENT SECTION
+
+Open Ingredient clarity > Homepage ingredient section (main).
+1) Edit the main heading, italic heading and three fixed titles/descriptions.
+2) Select/reorder images in each of the three Posters in display order lists.
+3) Set desktop/mobile backgrounds and optional botanical decoration.
+4) Edit button label/link, color pickers and image playback settings.
+5) Save. Keep the entry Active if draft/active publishing is enabled.
+6) Use Show ingredient section = false to hide it. Clearing a text field may
+   restore fallback wording rather than hide the text.
+
+Each gallery supports up to eight displayed images. The first image appears
+first. Empty galleries use local fallback images. A blank mobile background
+uses the desktop background. Check desktop and phone crops after replacement.
+
+The older ingredient fields in Homepage settings are compatibility fallbacks.
+The dedicated Ingredient clarity entry takes precedence when available.
+
+5. COMBOS: CONTENT AND SELLING PRICE ARE SEPARATE
+
+1) Open Botanical combo and edit a pairing's name, ingredients, caption, photo
+   and Products in this combo references.
+2) Open Homepage botanical book and select/reorder that entry in Combos in
+   display order (key combos).
+3) To sell it, create/edit a separate Shopify combo product. Use product type
+   Combo or Bundle, or the exact tag combo or bundle.
+4) Give that product the same name as its pairing, optionally prefixed with
+   NatureMist. Keep one unambiguous matching product per pairing.
+5) Set the combo product's own media, variants, price and inventory. Publish it
+   to the relevant Headless channel when ready.
+6) Open the website combo preview and confirm the included jars, selected
+   variant, price and add-to-bag behavior.
+
+The matching logic also supports an explicit combo:<metaobject ID> product tag;
+this is an advanced existing link convention, not a new metafield.
+
+A pairing without a matching published product is not purchasable as a combo.
+Purchasing adds the combo product's variant. The frontend does not itself deduct
+stock from the individual components. Component inventory requires a separately
+configured bundle solution if that behavior is desired.
+
+The current homepage DOES render the botanical book and uses page_turn_enabled
+and page_turn_duration. The older guide's statement that book controls are
+unused is no longer true of this checkout.
+
+The live store's newer combo_products list on Botanical combos section is NOT
+queried. Use combos / Combos in display order for this source version.
+Product fields combo_products, combo_ingredients and combo_caption are also not
+queried. Changing them alone does not change included jars on this website.
+
+6. NAVIGATION, POLICIES AND REVIEWS
+
+Menus: edit Content > Menus with the exact handles main-menu and footer.
+Use actual frontend destinations, such as /shop, /our-story and /contact.
+Adding a menu item does not create a new frontend page.
+
+Desktop header: only the first two non-/botanicals main-menu links are rendered,
+followed by hardcoded Herb guide and Wishlist controls. The mobile menu receives
+the broader menu list. Footer uses nested groups and retains fallback groups
+when matching configured groups are missing. Emptying a menu is not a reliable
+way to remove all links. Brand wordmark, tagline and support contacts are local.
+
+Policies: edit Settings > Policies, then check /privacy, /terms and
+/shipping-returns. Website wrappers and supplementary wording remain in code.
+
+Reviews: the frontend contains Judge.me widgets for product/reviews pages when
+configured, plus customer_review/video_review metaobjects and local editorial
+review data. These are different sources. Removing a Shopify entry does not
+necessarily remove locally supplied content.
+
+For a video_review entry, the current mapper requires creator, title, image,
+product_slug and testimonial. Add the video file for playable video. Use the
+product's exact handle and genuine approved customer content.
+
+An existing mismatch needs repair before relying on customer_review entries:
+its rating definition is list.rating, but the mapper expects a single numeric
+value from 1 to 5. Proper list.rating data is not parsed by the current mapper.
+No review definitions or values were changed during this audit.
+
+7. LIVE FIELDS THAT DO NOT CURRENTLY CONTROL THE WEBSITE
+
+Installed product definitions, but absent from the frontend query:
+  care_areas
+  beyond_hair_research
+  combo_products
+  combo_ingredients
+  combo_caption
+  benefits_evidence (also private; keep this internal evidence private)
+
+Care categories and botanical research pages currently use local content.
+Creating or populating a field does not automatically connect it to a page.
+
+Queried optional product keys without a matching custom definition in this
+store's definition list:
+  botanical, collection_number, accent, accent_soft, size, availability_label,
+  how_to.
+Some are legacy alternatives. A missing definition is not proof that no
+unstructured value exists. Prefer botanical_name, net_quantity and how_to_use
+over their old alternatives. If custom catalog order is needed, collection_number
+is supported by the code but its definition must first be configured correctly.
+
+Storefront content fields queried but absent from its installed definition:
+  announcement_text, announcement_link_label, announcement_link_url,
+  home_hero_poster, ritual_poster, story_poster.
+
+The announcement values have no visible component consumer in the current
+source, so creating them alone will not display an announcement bar.
+home_hero_poster is used as a metadata/social-image fallback, not the opening
+jar photo. story_poster and ritual_poster are used on Our Story, but their missing
+definitions mean the current editor does not expose those image controls.
+
+The old collection display_as_bundle setting is still queried by the loader,
+but no custom collection definition was found and its BundleCards component is
+not mounted by current routes. Use the combo workflow above for the homepage.
+
+8. USEFUL PROJECT FOLDERS AND FILES
+
+frontend/src/lib/shopify/storefront.ts
+  Main Shopify reader: queries, product field mapping, content and cache times.
+frontend/src/lib/shopify/botanical-combos-query.ts
+  Exact combo section fields/references fetched from Shopify.
+frontend/src/widgets/home/
+  Homepage sections, ingredient collage, both heroes, combo book and copy.
+frontend/src/widgets/home/home-page.tsx
+  Homepage section order and several fixed headings.
+frontend/src/widgets/home/content.ts
+  Local homepage FAQ/editorial copy.
+frontend/src/domain/catalog/image-hero.ts
+  Opening jar image selection and supported botanical names.
+frontend/src/domain/catalog/products.ts
+  Product types, preview data and second-hero eligibility. Live commerce comes
+  from Shopify, so editing preview prices is not a live pricing workflow.
+frontend/src/domain/catalog/care-categories.ts and botanical-uses.ts
+  Local category labels, botanical guides and research content.
+frontend/src/domain/combo-catalog.ts
+  Pairing-to-product matching and combo presentation/purchase data.
+frontend/src/features/faqs/faq-data.ts
+  General FAQ page content, separate from product custom.faqs.
+frontend/src/features/rituals/
+  Ritual quiz questions and recommendation rules.
+frontend/src/widgets/site-chrome/
+  Header, footer, wordmark and menu presentation.
+frontend/src/shared/config/support.ts
+  Website support email/phone; Shopify contact changes do not update this file.
+frontend/src/app/our-story/page.tsx
+  Story page wording and structure.
+frontend/src/app/globals.css and component *.module.css files
+  Global design and component styling.
+frontend/src/app/api/shopify/webhooks/route.ts
+  Authenticated Shopify cache invalidation endpoint.
+frontend/src/features/reviews/ and frontend/src/lib/judgeme/
+  Review displays and Judge.me integration.
+frontend/public/
+  Bundled website images/assets. Shopify Files is a separate media store.
+frontend/scripts/, scripts/, frontend/tests/
+  Developer utilities and tests, not merchant content editors.
+docs/
+  Instructions, historical audits, schemas, checkout/email snippets and backups.
+  Older documents may describe a previous frontend version.
+frontend/.env.example
+  Configuration names. Actual credentials belong in private environment settings.
+frontend/worker/, frontend/build/, .openai/
+  Hosting/build integration, not Shopify content controls.
+node_modules/, .next/, dist/, .wrangler/ (including frontend equivalents)
+  Dependencies, generated builds and tool state; not the source to edit for copy.
+artifacts/, exports/, output/, tmp/, .tmp/, frontend/scratch/
+  Supporting outputs/work files; not ordinary Shopify editors. Their presence
+  alone is not enough to decide that they can be deleted.
+
+9. WHEN A SHOPIFY EDIT DOES NOT APPEAR
+
+1) Confirm you edited the correct field and owner: product, section entry or
+   pairing entry. Check this guide's unused-field list.
+2) Save. Check Active status, Headless publication and market availability.
+3) For custom data, verify Settings > Metafields and metaobjects > the relevant
+   definition > Storefronts access. Keep internal evidence fields private.
+4) Preserve exact keys, types and main entry handles. Do not create duplicates
+   just because the display label differs.
+5) Check file processing and required media references.
+6) Allow normal cache revalidation: catalog about 300 seconds, content about
+   120 seconds, then reload. Already-open pages may need a fresh load.
+7) Check whether the production host has the current frontend and credentials.
+   Content edits normally do not require a deployment; code changes do.
+8) If the problem remains, inspect API/server errors and configured webhooks.
+
+If a genuinely missing connected field must be added: first create its exact
+definition and type with appropriate Storefront access, then enter its value,
+then retrieve/check it on the storefront. Do not rename existing working keys.
+
+10. WHAT IS NEEDED FOR FULL SHOPIFY CONTENT CONTROL
+
+The following is a proposed implementation scope, NOT work completed here:
+
+1) Connect opening hero imagery to a Shopify image reference and remove the
+   fixed six-botanical asset mapping where appropriate.
+2) Add merchant-editable global branding/support settings and render the
+   announcement bar from a connected setting.
+3) Expose homepage headings, section visibility/order and general FAQs through
+   structured Shopify content.
+4) Connect Story, category guides, research and quiz copy to defined editors;
+   retain deliberate code rules where recommendation behavior needs testing.
+5) Choose one combo content contract and connect the newer product references
+   or clearly label them as unused. Preserve existing purchasing behavior.
+6) Resolve the review rating schema mismatch and document which review source
+   controls each display; remove unintended fallback dependencies if requested.
+7) Make navigation limits/fallback behavior configurable where desired.
+8) Verify required definitions, populate approved content, test on desktop and
+   mobile, and deploy through the existing frontend host.
+
+Even after this, hosting, integrations and application behavior remain developer
+configuration. Shopify content control does not turn Next.js into a theme.
+
+REFERENCE LINKS
+
+Shopify custom-data access options:
+https://help.shopify.com/en/manual/custom-data/options
+Shopify metafield definition editing:
+https://help.shopify.com/en/manual/custom-data/metafields/editing-metafields
+Shopify Content area:
+https://help.shopify.com/en/manual/custom-data/navigating-content
+
+Local source inspection takes precedence over older repository setup notes.
+This audit added documentation only; it did not change storefront code,
+Shopify content, definitions, prices, inventory or deployment.

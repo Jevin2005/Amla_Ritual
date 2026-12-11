@@ -1,0 +1,41 @@
+<style id="naturemist-invoice-thermal-4x6">
+  @page { size: 4in 6in; margin: 3mm; }
+  html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; color: #000 !important; }
+  body { width: 100% !important; max-width: 95mm !important; margin: 0 auto !important; font: 11pt/1.25 Arial, Helvetica, sans-serif !important; }
+  * { box-sizing: border-box; }
+  h1 { font: 700 10pt/1.2 Arial, Helvetica, sans-serif !important; text-transform: uppercase; letter-spacing: 1pt; margin: 0 0 2mm !important; }
+  h1::before { content: "{{ shop.name | escape }}"; display: block; font-size: 20pt; line-height: 1.1; letter-spacing: 0; text-transform: none; margin-bottom: 1mm; }
+  h2, h3 { font-size: 11pt !important; margin: 2mm 0 1mm !important; }
+  p { margin: 0 0 1mm !important; overflow-wrap: anywhere; }
+  .columns { display: block !important; width: 100%; margin: 0 !important; }
+  .columns:first-child { border-bottom: 1pt solid #000; padding-bottom: 2mm; margin-bottom: 2mm !important; }
+  .columns:first-child p { text-align: left !important; font-size: 10pt; }
+  .columns:first-child p::first-line { font-size: 13pt; font-weight: 700; }
+  .address { width: 100% !important; margin: 0 0 2mm !important; font-size: 11pt; line-height: 1.2; overflow-wrap: anywhere; break-inside: avoid; }
+  .address:first-child { font-size: 9pt; line-height: 1.2; padding-bottom: 2mm; border-bottom: .5pt solid #000; }
+  .address:first-child p { display: inline; }
+  .address strong { font-size: 10pt; }
+  .address p { margin: 0 !important; }
+  hr { margin: 2mm 0 !important; height: 0; border: 0 !important; border-top: .75pt solid #000 !important; }
+  .table-tabular { width: 100% !important; table-layout: fixed; margin: 1mm 0 2mm !important; border: 0 !important; border-collapse: collapse; font-size: 10.5pt !important; }
+  .table-tabular th, .table-tabular td { padding: 1.5mm .8mm !important; vertical-align: top; border: 0 !important; border-bottom: .5pt solid #000 !important; }
+  .table-tabular th { font-size: 10pt; font-weight: 700; }
+  .table-tabular th:first-child { width: 9mm; }
+  .table-tabular th:last-child { width: 26mm; }
+  .table-tabular td:first-child:not([colspan]) { font-weight: 700; }
+  .table-tabular td:nth-child(2):not(:last-child) { overflow-wrap: anywhere; }
+  .table-tabular td:last-child { text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .table-tabular tr { break-inside: avoid; page-break-inside: avoid; }
+  .table-tabular thead { display: table-header-group; }
+  .table-tabular tr:has(td[colspan]) { break-before: avoid; }
+  .table-tabular tr:has(strong) td { font-weight: 700; font-size: 12pt; border-top: 1pt solid #000 !important; }
+  .subduedText { color: #000 !important; font-size: 9pt; }
+  body > div > p:last-child { font-size: 9pt; margin-top: 2mm !important; }
+  {% if billing_address and shipping_address %}
+    {% if billing_address.name == shipping_address.name and billing_address.company == shipping_address.company and billing_address.address1 == shipping_address.address1 and billing_address.address2 == shipping_address.address2 and billing_address.city == shipping_address.city and billing_address.province == shipping_address.province and billing_address.zip == shipping_address.zip and billing_address.country == shipping_address.country %}
+      .address:nth-child(3) { display: none !important; }
+      .address:nth-child(2) > strong { font-size: 0; }
+      .address:nth-child(2) > strong::after { content: "Bill to / Ship to"; font-size: 10pt; }
+    {% endif %}
+  {% endif %}
+</style>

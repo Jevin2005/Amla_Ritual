@@ -16,6 +16,7 @@ export type CustomerReview = {
   role: string;
   productSlug: string;
   verified: boolean;
+  verificationSource?: "judgeme";
   avatarText?: string;
   avatarBg?: string;
   avatarImage?: string | null;

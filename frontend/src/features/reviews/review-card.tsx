@@ -130,7 +130,11 @@ export function ReviewCard({
               <p className="m-0 break-words text-[0.8125rem] font-semibold leading-snug text-[var(--forest)]">{review.author}</p>
               {review.verified && (
                 <span className="mt-0.5 inline-flex items-center gap-1 text-[0.625rem] leading-snug text-[#68765a]">
-                  <span aria-hidden="true">&#10003;</span> Verified purchase
+                  <svg width="13" height="13" viewBox="0 0 20 20" fill="none" aria-hidden="true" className="shrink-0">
+                    <path d="m10 1 7 3v5c0 4-3 7-7 10C6 16 3 13 3 9V4l7-3Z" fill="currentColor" />
+                    <path d="m6.5 9.5 2.3 2.3 4.7-5" stroke="white" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                  {review.verificationSource === "judgeme" ? "Verified by Judge.me" : "Verified purchase"}
                 </span>
               )}
             </div>

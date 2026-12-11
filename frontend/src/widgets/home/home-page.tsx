@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, type CSSProperties } from "react";
+import { useMemo, type CSSProperties, type ReactNode } from "react";
 import { getImageHeroProducts } from "@/domain/catalog/image-hero";
 import { buildCollectionCatalog } from "@/domain/collection-catalog";
 import { CollectionGrid } from "@/features/catalog/collection-grid";
@@ -30,7 +30,7 @@ const textLinkClass =
 const revealClass =
   "[transition:opacity_650ms_var(--ease),transform_650ms_var(--ease)]";
 
-export function HomePage() {
+export function HomePage({ reviewsSection }: { reviewsSection?: ReactNode }) {
   const { products, content, source } = useStore();
   const collectionEntries = useMemo(() => buildCollectionCatalog(products, content.botanicalCombos.enabled ? content.botanicalCombos.combos : [], source), [products, content.botanicalCombos, source]);
   const individualEntries = collectionEntries.filter((entry) => entry.kind === "product");
@@ -224,7 +224,7 @@ export function HomePage() {
       <IngredientClarity />
 
 
-      <VideoReviewsSection />
+      {reviewsSection ?? <VideoReviewsSection />}
 
       {/* ── The Ritual Room (FAQ) - Integrated Luxury Dark Footer-Attached Styling ── */}
       <section

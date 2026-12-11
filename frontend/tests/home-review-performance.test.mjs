@@ -70,8 +70,12 @@ function fixture({ hooks = false, reduced = false } = {}) {
       if (name === "react") return react;
       if (name === "@/features/store/store-provider") return { useStore: () => store };
       if (name === "@/features/reviews/review-card") return { ReviewCard: () => null };
-      if (name === "next/image") return ({ fill, ...props }) => React.createElement("img", props);
-      if (name === "next/link") return (props) => React.createElement("a", props);
+      if (name === "next/image") return function MockImage(props) {
+        const imageProps = { ...props };
+        delete imageProps.fill;
+        return React.createElement("img", imageProps);
+      };
+      if (name === "next/link") return function MockLink(props) { return React.createElement("a", props); };
       return require(name);
     },
   });
