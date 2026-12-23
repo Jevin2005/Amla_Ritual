@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NatureMist · Vintage Ticket</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:1390px;padding:3vw;color:#153914;background:#eeefe7;font:15px/1.5 system-ui,sans-serif}
+h1,h2,h3{font:normal 32px/1.2 Georgia,serif;letter-spacing:-.02em;margin:0}
+h1{font-size:clamp(28px,4vw,47px)}
+h2{margin:26px 0 18px}
+h3{font-size:23px;margin-bottom:10px}
+p{margin:10px 0;color:#4c614a}
+section{display:grid;grid-template-columns:repeat(3,1fr);gap:25px}
+a{display:block;color:inherit;text-decoration:none}
+img{display:block;width:100%;border-radius:12px;box-shadow:0 5px 20px #1b391819}
+a:hover img{outline:2px solid #33542d}
+.compare{grid-template-columns:repeat(2,1fr)}
+.motion{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),390px))}
+.motion video{display:block;width:100%;height:auto;border-radius:12px;box-shadow:0 5px 20px #1b391819;background:#fbf4e6}
+.download{display:inline-block;border-bottom:1px solid currentColor;margin:6px 0 16px}
+@media(max-width:950px){section{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:640px){section,.compare{grid-template-columns:1fr}body{padding:16px}}
+</style>
+</head>
+<body>
+<h1>NatureMist · Vintage Ticket</h1>
+<p>These recordings show the mobile storefront running locally. Play either video to see the transitions.</p>
+<a class="download" href="NatureMist-Vintage-Ticket.zip" download>Download the implementation files</a>
+<section class="motion">
+<div><h3>Switching botanicals</h3><video controls playsinline muted preload="metadata" width="390" height="844" poster="Amla.png" src="Phone-844.webm" aria-label="Ticket entrance and product changes on a 390 by 844 phone"></video></div>
+<div><h3>Scrolling on a shorter screen</h3><video controls playsinline muted preload="metadata" width="390" height="620" src="Phone-620.webm" aria-label="Staged reveal of the bag and detail panels on a 390 by 620 phone"></video></div>
+</section>
+<h2>All six botanicals</h2>
+<section>
+<a href="Amla.png"><h3>Amla</h3><img src="Amla.png" alt="Amla Powder, 390 px"></a>
+<a href="Reetha.png"><h3>Reetha</h3><img src="Reetha.png" alt="Reetha Powder, 390 px"></a>
+<a href="Shikakai.png"><h3>Shikakai</h3><img src="Shikakai.png" alt="Shikakai Powder, 390 px"></a>
+<a href="Indigo.png"><h3>Indigo</h3><img src="Indigo.png" alt="Indigo Powder, 390 px"></a>
+<a href="Hibiscus.png"><h3>Hibiscus</h3><img src="Hibiscus.png" alt="Hibiscus Powder, 390 px"></a>
+<a href="Bhringraj.png"><h3>Bhringraj</h3><img src="Bhringraj.png" alt="Bhringraj Powder, 390 px"></a>
+</section>
+<h2>Phone widths</h2>
+<section>
+<a href="widths-320.png"><h3>320 px</h3><img loading="lazy" src="widths-320.png" alt="Amla Powder at 320 px"></a>
+<a href="widths-360.png"><h3>360 px</h3><img loading="lazy" src="widths-360.png" alt="Amla Powder at 360 px"></a>
+<a href="widths-375.png"><h3>375 px</h3><img loading="lazy" src="widths-375.png" alt="Amla Powder at 375 px"></a>
+<a href="Amla.png"><h3>390 px</h3><img loading="lazy" src="Amla.png" alt="Amla Powder at 390 px"></a>
+<a href="widths-414.png"><h3>414 px</h3><img loading="lazy" src="widths-414.png" alt="Amla Powder at 414 px"></a>
+<a href="widths-430.png"><h3>430 px</h3><img loading="lazy" src="widths-430.png" alt="Amla Powder at 430 px"></a>
+</section>
+<h2>Tablet · 768 px</h2>
+<section class="compare">
+<a href="before-768.png"><h3>Before</h3><img loading="lazy" src="before-768.png" alt="Original layout"></a>
+<a href="after-768.png"><h3>After</h3><img loading="lazy" src="after-768.png" alt="Layout after mobile changes"></a>
+</section>
+<h2>Desktop · 1440 px</h2>
+<section class="compare">
+<a href="before-1440.png"><h3>Before</h3><img loading="lazy" src="before-1440.png" alt="Original layout"></a>
+<a href="after-1440.png"><h3>After</h3><img loading="lazy" src="after-1440.png" alt="Layout after mobile changes"></a>
+</section>
+</body>
+</html>

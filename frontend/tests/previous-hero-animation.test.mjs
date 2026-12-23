@@ -138,11 +138,29 @@ function environment(options = {}) {
         if (!node || typeof node !== "object") return;
         if (node.key !== undefined) layerKey = node.key;
         if (node.props?.ref && typeof node.props.ref === "object") {
-          node.props.ref.current ??= eventTarget({ complete: false, previousElementSibling: node.props.id === "previous-hero" ? outgoing : null });
+          node.props.ref.current ??= eventTarget({
+            complete: false,
+            previousElementSibling: node.props.id === "previous-hero" ? outgoing : null,
+            querySelectorAll(selector) {
+              const property = selector.includes("background-image") ? "backgroundImage"
+                : selector.includes("poster-id") ? "posterId" : "backgroundId";
+              return [...mediaNodes.values()].filter((element) => element.dataset?.[property] !== undefined);
+            },
+          });
         } else if (typeof node.props?.ref === "function") {
           const key = `${node.type}:${node.props.src ?? layerKey}`;
           if (!mediaNodes.has(key)) mediaNodes.set(key, node.type === "canvas" ? makeCanvas() : eventTarget({ complete: false, naturalWidth: 0, naturalHeight: 0 }));
           node.props.ref(mediaNodes.get(key));
+        }
+        if (node.type === "img" || node.type === "canvas") {
+          const attribute = node.type === "canvas" ? node.props["data-background-id"] : node.props["data-background-image"] ?? node.props["data-poster-id"];
+          const key = node.type === "canvas" ? `canvas:${attribute}` : `img:${node.props.src}`;
+          if (!mediaNodes.has(key)) mediaNodes.set(key, node.type === "canvas" ? makeCanvas() : eventTarget({ complete: false, naturalWidth: 0, naturalHeight: 0 }));
+          const element = mediaNodes.get(key);
+          element.dataset ??= {};
+          if (node.props["data-background-image"]) element.dataset.backgroundImage = node.props["data-background-image"];
+          if (node.props["data-poster-id"]) element.dataset.posterId = node.props["data-poster-id"];
+          if (node.props["data-background-id"]) element.dataset.backgroundId = node.props["data-background-id"];
         }
         [node.props?.children].flat(Infinity).forEach((child) => attach(child, layerKey));
       };

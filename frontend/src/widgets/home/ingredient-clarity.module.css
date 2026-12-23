@@ -132,6 +132,12 @@
 
 @media (prefers-reduced-motion: reduce) { .cta { transition: none; } }
 
+/* Phone view only: keep ingredient story airy and image-led. */
+@media (max-width: 680px) {
+  .eyebrow,
+  .caption p { display: none; }
+}
+
 /* Shared brand colors only; retain the section's original typography and layout. */
 .eyebrow, .number { color: var(--botanical); }
 .number, .preparation .caption, .plant .caption::before { border-color: var(--line-strong); }

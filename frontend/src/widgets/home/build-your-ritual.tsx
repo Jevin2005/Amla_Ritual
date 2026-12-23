@@ -35,16 +35,12 @@ export function BuildYourRitual() {
             <h2 className={styles.heading} id="builder-title">
               Find your <em>ritual.</em>
             </h2>
-            <p className={styles.body}>
-              Start with your interest in hair, skin, body or botanical colour. Get a product-use guide or explore ingredient traditions and research.
-            </p>
             <ol className={styles.introSteps} aria-label="How the ritual finder works" role="list">
-              <li><span aria-hidden="true">01</span> Share your goal</li>
-              <li><span aria-hidden="true">02</span> Shape your routine</li>
-              <li><span aria-hidden="true">03</span> Discover your match</li>
+              <li><span aria-hidden="true">01</span> Pick a goal</li>
+              <li><span aria-hidden="true">02</span> Quick check</li>
+              <li><span aria-hidden="true">03</span> Your match</li>
             </ol>
             <div className={styles.botanicalArt} aria-hidden="true" />
-            <p className={styles.note}>A few questions. Your own way to care.</p>
           </div>
           <div className={styles.quiz}>
             <RitualFinder onProgress={handleProgress} />

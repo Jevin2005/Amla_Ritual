@@ -1,5 +1,5 @@
 .section { width: 100%; max-width: 1440px; margin: 64px auto 0; padding-inline: clamp(20px, 4.5vw, 72px); scroll-margin-top: 24px; }
-.layout { display: grid; grid-template-columns: minmax(180px, .42fr) minmax(0, 1.58fr); align-items: start; gap: clamp(28px, 5vw, 72px); border-top: 1px solid var(--line); padding-top: 40px; }
+.layout { display: grid; grid-template-columns: minmax(180px, .42fr) minmax(0, 1.58fr); align-items: start; gap: clamp(28px, 5vw, 72px); padding-top: 40px; }
 .intro { position: sticky; top: calc(var(--header-height, 88px) + 28px); }
 .eyebrow { margin: 0 0 14px; font: 600 10px/1.6 var(--font-sans); letter-spacing: .18em; text-transform: uppercase; color: var(--botanical); }
 .title { margin: 0; font: 400 clamp(28px, 3vw, 40px)/1.16 var(--font-display); letter-spacing: -.03em; color: var(--forest); text-wrap: balance; }

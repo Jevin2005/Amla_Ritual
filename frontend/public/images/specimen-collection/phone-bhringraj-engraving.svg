@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 92 84" fill="none" stroke="#496120" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <radialGradient id="wash" cx="34%" cy="32%" r="69%">
+      <stop stop-color="#fffbeb"/><stop offset=".58" stop-color="#f6f1d9"/><stop offset="1" stop-color="#c2c695"/>
+    </radialGradient>
+    <g id="leaf">
+      <path fill="url(#wash)" d="M0 0Q-3-21 27-22C19-11 23-1 0 0Z"/>
+      <path stroke-width=".65" d="M0 0Q8-12 24-20M4-5V-13M9-10 11-17M14-13 17-18M4-5 14-6M8-9 18-10M14-13 21-15"/>
+    </g>
+    <g id="bloom">
+      <path id="ray" d="M0 0Q-10-20-2-15L0-12Q6-20 6-12L0 0" fill="#fcf8e7"/>
+      <use href="#ray" transform="rotate(45)"/>
+      <use href="#ray" transform="rotate(90)"/>
+      <use href="#ray" transform="rotate(135)"/>
+      <use href="#ray" transform="rotate(180)"/>
+      <use href="#ray" transform="rotate(225)"/>
+      <use href="#ray" transform="rotate(270)"/>
+      <use href="#ray" transform="rotate(315)"/>
+      <circle fill="#c5c47e" r="7"/>
+      <path stroke-width=".85" d="M-5-2h1m2-2h1m2 0h1m1 2h1m-8 2h1m1 2h1m-4 2h1m4-3h1m0 3h1m-8-3h1m4-3h1"/>
+    </g>
+  </defs>
+  <path stroke-width="1.5" d="M25 81 54 26M40 54Q46 42 69 41M33 65Q30 48 21 38"/>
+  <use href="#leaf" transform="translate(50 36) rotate(11) scale(1.16 .93)"/>
+  <use href="#leaf" transform="translate(45 44) rotate(-69) scale(1.12 .85)"/>
+  <use href="#leaf" transform="translate(35 61) rotate(-49) scale(1.21 .72)"/>
+  <use href="#leaf" transform="translate(30 71) rotate(244) scale(1.1 .9)"/>
+  <use href="#leaf" transform="translate(47 47) rotate(59) scale(1.24 .86)"/>
+  <use href="#leaf" transform="translate(34 65) rotate(39) scale(1.45 .88)"/>
+  <use href="#bloom" transform="translate(52 22)"/>
+  <use href="#bloom" transform="translate(71 42) scale(.84)"/>
+  <use href="#bloom" transform="translate(21 38) scale(.75)"/>
+</svg>

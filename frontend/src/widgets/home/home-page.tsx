@@ -145,7 +145,7 @@ export function HomePage({ reviewsSection }: { reviewsSection?: ReactNode }) {
               <h3 className="m-0 [color:var(--forest)] [font-family:var(--font-display)] text-[clamp(1.4rem,2.2vw,2.2rem)] font-normal max-[680px]:text-[1.15rem]">
                 Scoop
               </h3>
-              <p className="mx-auto mt-2 max-w-[280px] text-[0.84rem] leading-[1.55] text-[var(--muted)] max-[680px]:mt-1 max-[680px]:text-[0.72rem] max-[680px]:leading-[1.35]">
+              <p className="mx-auto mt-2 max-w-[280px] text-[0.84rem] leading-[1.55] text-[var(--muted)] max-[680px]:hidden">
                 Measure the amount specified for your product and intended use.
               </p>
             </div>
@@ -178,7 +178,7 @@ export function HomePage({ reviewsSection }: { reviewsSection?: ReactNode }) {
               <h3 className="m-0 [color:var(--forest)] [font-family:var(--font-display)] text-[clamp(1.4rem,2.2vw,2.2rem)] font-normal max-[680px]:text-[1.15rem]">
                 Mix
               </h3>
-              <p className="mx-auto mt-2 max-w-[280px] text-[0.84rem] leading-[1.55] text-[var(--muted)] max-[680px]:mt-1 max-[680px]:text-[0.72rem] max-[680px]:leading-[1.35]">
+              <p className="mx-auto mt-2 max-w-[280px] text-[0.84rem] leading-[1.55] text-[var(--muted)] max-[680px]:hidden">
                 Use the mixer and consistency specified on the product label.
               </p>
             </div>
@@ -213,7 +213,7 @@ export function HomePage({ reviewsSection }: { reviewsSection?: ReactNode }) {
               <h3 className="m-0 [color:var(--forest)] [font-family:var(--font-display)] text-[clamp(1.4rem,2.2vw,2.2rem)] font-normal max-[680px]:text-[1.15rem]">
                 Apply
               </h3>
-              <p className="mx-auto mt-2 max-w-[280px] text-[0.84rem] leading-[1.55] text-[var(--muted)] max-[680px]:mt-1 max-[680px]:text-[0.72rem] max-[680px]:leading-[1.35]">
+              <p className="mx-auto mt-2 max-w-[280px] text-[0.84rem] leading-[1.55] text-[var(--muted)] max-[680px]:hidden">
                 Follow the botanical directions, then rinse thoroughly.
               </p>
             </div>
@@ -235,7 +235,7 @@ export function HomePage({ reviewsSection }: { reviewsSection?: ReactNode }) {
         <div className="mx-auto grid max-w-[1440px] grid-cols-[0.75fr_1.25fr] items-start gap-[clamp(48px,6vw,84px)] max-[900px]:grid-cols-1 max-[900px]:gap-8">
           {/* Left Heading Column */}
           <div>
-            <p className="mb-3 text-[0.76rem] font-bold uppercase tracking-[0.2em] text-[#c8d88e] max-[680px]:mb-2 max-[680px]:text-[0.7rem]">
+            <p className="mb-3 text-[0.76rem] font-bold uppercase tracking-[0.2em] text-[#c8d88e] max-[680px]:hidden">
               Good questions, clearly answered
             </p>
             <h2
@@ -244,11 +244,11 @@ export function HomePage({ reviewsSection }: { reviewsSection?: ReactNode }) {
             >
               The ritual room.
             </h2>
-            <p className="mt-4 mb-6 max-w-[380px] text-[0.98rem] leading-[1.7] text-white/80 max-[680px]:my-3 max-[680px]:text-[0.88rem]">
+            <p className="mt-4 mb-6 max-w-[380px] text-[0.98rem] leading-[1.7] text-white/80 max-[680px]:hidden">
               Begin with curiosity. Continue with care.
             </p>
             <Link
-              className="inline-flex min-h-[46px] items-center gap-2 rounded-full border border-white/25 bg-white/5 px-7 py-3 text-[0.76rem] font-bold tracking-[0.12em] uppercase text-[#fbfaf6] backdrop-blur-sm transition-all duration-200 hover:border-[#c8d88e] hover:bg-[#c8d88e] hover:text-[#0c2419] max-[680px]:min-h-[42px] max-[680px]:px-5 max-[680px]:text-[0.72rem]"
+              className="inline-flex min-h-[46px] items-center gap-2 rounded-full border border-white/25 bg-white/5 px-7 py-3 text-[0.76rem] font-bold tracking-[0.12em] uppercase text-[#fbfaf6] backdrop-blur-sm transition-all duration-200 hover:border-[#c8d88e] hover:bg-[#c8d88e] hover:text-[#0c2419] max-[680px]:mt-4 max-[680px]:min-h-[42px] max-[680px]:px-5 max-[680px]:text-[0.72rem]"
               href="/faqs"
             >
               Read all FAQs <span aria-hidden="true">↗</span>
@@ -261,7 +261,6 @@ export function HomePage({ reviewsSection }: { reviewsSection?: ReactNode }) {
               <details
                 className="group/faq border-b border-white/15 transition-colors duration-200"
                 key={faq.question}
-                open={index === 0}
               >
                 <summary className="grid min-h-[74px] cursor-pointer list-none grid-cols-[38px_1fr_28px] items-center gap-4 text-[clamp(1.15rem,1.7vw,1.48rem)] font-normal text-[#fbfaf6] [font-family:var(--font-display)] transition-colors duration-200 hover:text-[#c8d88e] [&::-webkit-details-marker]:hidden max-[680px]:grid-cols-[28px_1fr_24px] max-[680px]:text-[1.1rem] max-[680px]:min-h-[60px] max-[680px]:gap-3">
                   <span className="font-mono text-[0.78rem] font-bold text-[#c8d88e] max-[680px]:text-[0.72rem]">

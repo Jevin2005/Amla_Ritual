@@ -698,9 +698,18 @@ export async function shopifyStorefrontRequest<T>(
     tags?: string[];
   } = {},
 ): Promise<T> {
-  if (options.session) {
+  const sessionHasToken = Boolean(
+    options.session && (
+      (options.session.buyerIp && process.env.SHOPIFY_STOREFRONT_PRIVATE_TOKEN) ||
+      process.env.SHOPIFY_STOREFRONT_ACCESS_TOKEN
+    ),
+  );
+  if (options.session && sessionHasToken) {
     const result = await options.session.client.graphql(query as StorefrontQueryString<T, Record<string, unknown>>, { variables });
-    if (result.errors?.length || !result.data) throw new Error("Shopify could not complete the cart request.");
+    if (result.errors?.length || !result.data) {
+      const detail = result.errors?.map((error) => error.message).join("; ");
+      throw new Error(detail || "Shopify could not complete the cart request.");
+    }
     return result.data;
   }
   const config = configuration();

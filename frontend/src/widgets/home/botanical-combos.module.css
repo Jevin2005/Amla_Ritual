@@ -192,3 +192,9 @@
 @media (prefers-reduced-motion: reduce) {
   .section *, .section *::before { animation: none !important; transition: none !important; }
 }
+
+/* Phone view only: hide verbose ingredient lists and photo captions. */
+@media (max-width: 680px) {
+  .captionText,
+  .ingredients { display: none; }
+}

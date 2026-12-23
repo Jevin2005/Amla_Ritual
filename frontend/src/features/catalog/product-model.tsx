@@ -19,6 +19,7 @@ type Props = {
   paused?: boolean;
   eager?: boolean;
   cameraDistancePercent?: number;
+  shadowIntensity?: number;
   presentation?: "hero" | "gallery" | "showcase";
   poster?: StoreImage | null;
   enabled?: boolean;
@@ -31,7 +32,7 @@ export function ProductModel(props: Props) {
   return <ModelStage key={`${props.model.url}:${props.poster?.url ?? ""}`} {...props} />;
 }
 
-function ModelStage({ model, settings = defaultHeroSettings, paused = false, eager = false, cameraDistancePercent = 105, presentation = "hero", poster, enabled = true, preload = false, onPosterReady, onLoadingChange }: Props) {
+function ModelStage({ model, settings = defaultHeroSettings, paused = false, eager = false, cameraDistancePercent = 105, shadowIntensity = 0.8, presentation = "hero", poster, enabled = true, preload = false, onPosterReady, onLoadingChange }: Props) {
   const viewer = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const frame = useRef(0);
@@ -279,7 +280,7 @@ function ModelStage({ model, settings = defaultHeroSettings, paused = false, eag
         "max-field-of-view": "45deg",
         "rotation-per-second": `${settings.rotationSpeed}deg`,
         "auto-rotate-delay": presentation === "gallery" ? "3000" : "0",
-        "shadow-intensity": "0.8",
+        "shadow-intensity": String(shadowIntensity),
         "shadow-softness": "1",
         "interaction-prompt": "none",
         // Activation already applies our viewport/near-viewport loading policy.

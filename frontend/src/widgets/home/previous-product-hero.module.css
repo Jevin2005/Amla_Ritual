@@ -34,6 +34,9 @@
 .mediaLayer { position: absolute; inset: 0; }
 .preload { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
 .mobileBackground { display: none; }
+.ticket, .stampSelector, .stampCounter { display: none; }
+.detailIcon { display: none; }
+.detailTitle { min-width: 0; }
 .heroSheryBackground { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; border: 0; pointer-events: none; }
 .layout {
   display: grid;
@@ -356,3 +359,721 @@
   .hero *, .hero *::after { transition: none !important; }
   .scrollLink:hover { transform: none; }
 }
+
+@property --flavor-glow {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #e3e7c7aa;
+}
+@property --flavor-top {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #cfd8acca;
+}
+@property --flavor-bottom {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #d3ddb1e0;
+}
+@property --flavor-scallop {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #d4ddb5;
+}
+
+@media (max-width: 599px) and (max-device-width: 599px) and (pointer: coarse) and (hover: none) {
+  @font-face {
+    font-family: "Ticket Cormorant";
+    src: url("/fonts/botanical-combos/cormorant-garamond-variable.ttf") format("truetype");
+    font-weight: 300 700;
+    font-display: swap;
+  }
+
+  .hero {
+    --hero-font-serif: "Ticket Cormorant", "Cormorant Garamond", Georgia, serif;
+    /* Cover the floating site leaves, below the opening hero and header. */
+    z-index: 80;
+    --ticket-paper: linear-gradient(#fcf4e29c, #fcf4e29c), url("/images/specimen-collection/paper-texture.webp") center / 358px auto;
+    --ticket-ink: #153914;
+    --ticket-ease: cubic-bezier(.2,.8,.25,1);
+    --flavor-glow: #e3e7c7aa;
+    --flavor-top: #cfd8acca;
+    --flavor-bottom: #d3ddb1e0;
+    --flavor-scallop: #d4ddb5;
+    color: var(--ticket-ink);
+    font-family: var(--hero-font-serif);
+    background: linear-gradient(#fff2db61, #fff4e25c), url("/images/specimen-collection/paper-texture.webp") center / 390px auto #fbf4e6;
+    transition:
+      --flavor-glow 520ms cubic-bezier(.22, 1, .36, 1),
+      --flavor-top 520ms cubic-bezier(.22, 1, .36, 1),
+      --flavor-bottom 520ms cubic-bezier(.22, 1, .36, 1),
+      --flavor-scallop 520ms cubic-bezier(.22, 1, .36, 1);
+  }
+  .hero[data-botanical="amla"] {
+    --flavor-glow: #e3e7c7aa;
+    --flavor-top: #cfd8acca;
+    --flavor-bottom: #d3ddb1e0;
+    --flavor-scallop: #d4ddb5;
+  }
+  .hero[data-botanical="reetha"] {
+    --flavor-glow: #f3e8d2b0;
+    --flavor-top: #e2d1b2cc;
+    --flavor-bottom: #e7d8bce3;
+    --flavor-scallop: #e6d7bb;
+  }
+  .hero[data-botanical="shikakai"] {
+    --flavor-glow: #eee2d6b0;
+    --flavor-top: #d9c5b2cc;
+    --flavor-bottom: #e0cfbde3;
+    --flavor-scallop: #dfcebc;
+  }
+  .hero[data-botanical="indigo"] {
+    --flavor-glow: #dde8ebb0;
+    --flavor-top: #c0d2d8cc;
+    --flavor-bottom: #cad9dfe3;
+    --flavor-scallop: #c9d8de;
+  }
+  .hero[data-botanical="hibiscus"] {
+    --flavor-glow: #f4e2e3b0;
+    --flavor-top: #e2c5c7cc;
+    --flavor-bottom: #e9cfd1e3;
+    --flavor-scallop: #e8ced0;
+  }
+  .hero[data-botanical="bhringraj"] {
+    --flavor-glow: #dce6d6b0;
+    --flavor-top: #c1d3b7cc;
+    --flavor-bottom: #cbdbc1e3;
+    --flavor-scallop: #cadac0;
+  }
+  .hero .landing { background: transparent; }
+  .hero[data-arrival="true"] .landing { padding-top: max(72px, var(--header-height, 68px)); }
+  .background, .classicCopy, .scene, .featuredHeader,
+  .productDetails > .eyebrow, .productDetails > .productName,
+  .navigation .dots, .navigation > .pause, .navigation > .count { display: none; }
+  .featured { display: contents; }
+  .layout {
+    grid-template: auto auto auto auto auto / minmax(0, 1fr);
+    gap: 0;
+    min-height: 0;
+    padding: 0 0 28px;
+    align-items: stretch;
+    isolation: isolate;
+    overflow-x: clip;
+  }
+
+  /* One paper surface behind the ticket and the moving model. */
+  .layout::before {
+    content: "";
+    grid-area: 1 / 1 / 3;
+    z-index: -1;
+    background:
+      radial-gradient(ellipse at 54% 56%, var(--flavor-glow), transparent 90%),
+      linear-gradient(var(--flavor-top), var(--flavor-bottom)),
+      url("/images/specimen-collection/paper-texture.webp") center / 360px;
+  }
+  .copy { grid-area: 1 / 1; padding: 12px 16px 0; z-index: 1; }
+  .ticket {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 1px minmax(23%, max-content) 21%;
+    align-items: center;
+    min-height: 90px;
+    padding: 12px 3.35% 12px 6.7%;
+    color: var(--ticket-ink);
+    text-decoration: none;
+    filter: drop-shadow(0 4px 4px #48512145);
+    font-variant-numeric: lining-nums;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 220ms cubic-bezier(.22, 1, .36, 1);
+  }
+  .ticket:active { transform: scale(.985); }
+  .ticket::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: url("/images/specimen-collection/phone-ticket-frame.svg") center / 100% 100% no-repeat, var(--ticket-paper);
+    -webkit-mask: url("/images/specimen-collection/phone-ticket-scallop-mask.svg") center / 100% 100% no-repeat;
+    mask: url("/images/specimen-collection/phone-ticket-scallop-mask.svg") center / 100% 100% no-repeat;
+  }
+  .ticketCopy { min-width: 0; padding-right: 5px; }
+  .ticket .ticketTitle {
+    margin: 0;
+    color: inherit;
+    font: 670 clamp(22px, 8.24cqi, 33px)/1 var(--hero-font-serif);
+    letter-spacing: -.016em;
+    overflow-wrap: anywhere;
+  }
+  .ticket .ticketTitle[data-length="medium"] { font-size: clamp(20px, 7.3cqi, 30px); }
+  .ticket .ticketTitle[data-length="long"] { font-size: clamp(18px, 6.25cqi, 28px); }
+  .ticketWeight { margin: 4px 0 0 1px; font: 610 clamp(17px, 5.31cqi, 21px)/1 var(--hero-font-serif); font-variant-numeric: lining-nums; }
+  .ticketDivider { width: 1px; height: 37px; background: #959867; }
+  .ticketPriceLabel {
+    padding-inline: 3.9cqi;
+    text-align: center;
+    font: 670 clamp(23px, 8.65cqi, 34px)/1 var(--hero-font-serif);
+    font-variant-numeric: lining-nums;
+    letter-spacing: -.035em;
+    white-space: nowrap;
+  }
+  .ticketPriceLabel::first-letter { font: .82em/1 Georgia, serif; margin-right: 1px; }
+  .ticketArtwork { position: relative; width: 100%; height: 64px; }
+  .ticketBotanical { object-fit: contain; }
+
+  .model {
+    --hero-media-duration: 220ms;
+    grid-area: 2 / 1;
+    width: 100%;
+    max-width: none;
+    height: clamp(295px, 88vw, 415px);
+    margin: clamp(-24px, -5.2vw, -16px) 0 0;
+    padding-bottom: 12px;
+    box-sizing: border-box;
+    overflow: visible;
+  }
+  .model::after {
+    position: absolute;
+    bottom: -10px;
+    left: 0;
+    width: 100%;
+    height: 11px;
+    background: radial-gradient(circle at 50% 0, var(--flavor-scallop) 10px, transparent 10.6px) 0 0 / calc(100% / 12) 11px repeat-x;
+    content: "";
+    pointer-events: none;
+  }
+  .model > [data-status="ready"] {
+    background:
+      radial-gradient(ellipse 11% 2.2% at 23.5% 95.3%, #313e2354, transparent),
+      radial-gradient(ellipse 25% 4.5% at 49% 95%, #313e2373 12%, transparent);
+  }
+  /* Bring the temporary jar photo close to the initial camera angle. */
+  .model [data-presentation="showcase"] > [aria-hidden] img {
+    transform: translate(-1%, -3%) rotate(-9deg) scale(.84);
+  }
+  .hero[data-phone-motion="on"] .model [data-status="loading"] > [role="status"] {
+    animation: fade 160ms ease-out 450ms backwards;
+  }
+  .model [data-status] > button[aria-pressed] {
+    width: 28px;
+    height: 28px;
+    min-height: 0;
+    bottom: 22px;
+    right: 13px;
+    color: var(--ticket-ink);
+    border: 1px solid #465d3d52;
+    background: #fffae9a3;
+  }
+  .model [data-status] > button[aria-pressed] svg { width: 12px; height: 12px; }
+  .model [data-status] > button[aria-pressed]::before { content: ""; position: absolute; inset: -8px; }
+
+  .navigation {
+    grid-area: 3 / 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    justify-self: center;
+    width: 100%;
+    max-width: 464px;
+    padding: 28px 0 6px;
+  }
+  .stampSelector {
+    display: flex;
+    align-items: center;
+    gap: 1px;
+    min-width: 0;
+  }
+  .stampArrow {
+    display: grid;
+    flex: 0 0 clamp(22px, 5.8vw, 28px);
+    height: 36px;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ticket-ink);
+    opacity: .72;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 220ms cubic-bezier(.22, 1, .36, 1), opacity 220ms ease, background-color 220ms ease;
+  }
+  .stampArrow:active:enabled {
+    background: rgba(26, 68, 37, .09);
+    opacity: 1;
+    transform: scale(.86);
+  }
+  .stampArrow:disabled { opacity: .24; cursor: default; }
+  .stampsTrack {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    padding: 14px 6px 18px;
+    overflow-x: auto;
+    scroll-padding-inline: 6px;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .stampsTrack::-webkit-scrollbar { display: none; }
+  .stampCard {
+    --stamp-accent: #1a4425;
+    --stamp-wash: rgba(45, 90, 42, .11);
+    --stamp-edge: rgba(154, 138, 100, .4);
+    --stamp-spring: cubic-bezier(.22, 1.28, .36, 1);
+    --stamp-ease: cubic-bezier(.22, 1, .36, 1);
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    flex: 0 0 calc((100% - 25px) / 6);
+    min-width: 0;
+    height: 76px;
+    align-content: center;
+    justify-items: center;
+    gap: 3px;
+    padding: 6px 3px 5px;
+    border: 0;
+    background: transparent;
+    color: var(--ticket-ink);
+    font-family: var(--hero-font-serif);
+    opacity: .78;
+    transform: translate3d(0, 1.5px, 0) scale(.97);
+    filter: drop-shadow(0 1.5px 1.2px rgba(74, 58, 28, .15)) drop-shadow(0 .5px .5px rgba(74, 58, 28, .1));
+    scroll-snap-align: center;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    will-change: transform, filter;
+    transition:
+      transform 420ms var(--stamp-spring),
+      filter 360ms var(--stamp-ease),
+      opacity 280ms var(--stamp-ease);
+  }
+  /* Per-botanical pressed pigment accents */
+  .stampCard[data-botanical="amla"] { --stamp-accent: #3d6b24; --stamp-wash: rgba(114, 163, 52, .16); }
+  .stampCard[data-botanical="reetha"] { --stamp-accent: #6e4526; --stamp-wash: rgba(164, 108, 58, .15); }
+  .stampCard[data-botanical="shikakai"] { --stamp-accent: #573b27; --stamp-wash: rgba(130, 88, 54, .15); }
+  .stampCard[data-botanical="indigo"] { --stamp-accent: #1d4a57; --stamp-wash: rgba(34, 96, 114, .15); }
+  .stampCard[data-botanical="hibiscus"] { --stamp-accent: #8f2222; --stamp-wash: rgba(196, 50, 46, .14); }
+  .stampCard[data-botanical="bhringraj"] { --stamp-accent: #1b4b2a; --stamp-wash: rgba(42, 108, 58, .15); }
+
+  /* Single clean perforated cotton-paper silhouette (no mismatched outer mask). */
+  .stampCard::before {
+    content: "";
+    position: absolute;
+    z-index: -2;
+    inset: 0;
+    background: linear-gradient(170deg, #fcf8ec 0%, #f3ecda 100%);
+    -webkit-mask: url("/images/specimen-collection/phone-stamp-scallop-mask.svg") center / 100% 100% no-repeat;
+    mask: url("/images/specimen-collection/phone-stamp-scallop-mask.svg") center / 100% 100% no-repeat;
+    transition: background 320ms var(--stamp-ease);
+  }
+  /* Delicate engraved inner apothecary border seated cleanly inside perforations. */
+  .stampCard::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 3.5px;
+    border: 1px solid var(--stamp-edge);
+    border-radius: 2px;
+    background: radial-gradient(circle at 50% 38%, transparent 18%, transparent 100%);
+    pointer-events: none;
+    transition:
+      border-color 300ms var(--stamp-ease),
+      box-shadow 340ms var(--stamp-ease),
+      background 360ms var(--stamp-ease),
+      transform 380ms var(--stamp-spring);
+  }
+  /* Subtle diagonal parchment sheen masked to the stamp silhouette. */
+  .stampSheen {
+    position: absolute;
+    z-index: 2;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    -webkit-mask: url("/images/specimen-collection/phone-stamp-scallop-mask.svg") center / 100% 100% no-repeat;
+    mask: url("/images/specimen-collection/phone-stamp-scallop-mask.svg") center / 100% 100% no-repeat;
+  }
+  .stampSheen::before {
+    content: "";
+    position: absolute;
+    inset: -20% -60%;
+    background: linear-gradient(112deg, transparent 36%, rgba(255, 255, 255, .62) 50%, transparent 64%);
+    transform: translateX(-115%);
+    opacity: 0;
+  }
+  /* Selected collector's stamp: smooth lift, crisp inner double-line frame, soft botanical halo & pip. */
+  .stampCard[aria-pressed="true"] {
+    z-index: 3;
+    opacity: 1;
+    transform: translate3d(0, -5px, 0) scale(1.06);
+    filter:
+      drop-shadow(0 8px 9px rgba(18, 42, 24, .18))
+      drop-shadow(0 2px 3px rgba(74, 58, 28, .15));
+  }
+  .stampCard[aria-pressed="true"]::before {
+    background: linear-gradient(168deg, #fffef9 0%, #f6efe0 100%);
+  }
+  .stampCard[aria-pressed="true"]::after {
+    border-color: var(--stamp-accent);
+    background: radial-gradient(circle at 50% 38%, var(--stamp-wash) 0%, transparent 68%);
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 253, 246, .9),
+      inset 0 0 0 2px color-mix(in srgb, var(--stamp-accent) 28%, transparent);
+  }
+  .stampCard[aria-pressed="true"] .stampSheen::before {
+    animation: phone-stamp-sheen 760ms var(--stamp-ease) 70ms 1 both;
+  }
+  .stampCard:active {
+    transform: translate3d(0, -1px, 0) scale(.94);
+    transition-duration: 110ms;
+  }
+  .stampArtwork {
+    position: relative;
+    z-index: 1;
+    width: min(88%, 42px);
+    height: 39px;
+    transform: translate3d(0, 0, 0) scale(.94);
+    filter: saturate(.85);
+    transition:
+      transform 460ms var(--stamp-spring),
+      filter 340ms var(--stamp-ease);
+  }
+  .stampCard[aria-pressed="true"] .stampArtwork {
+    transform: translate3d(0, -1.5px, 0) scale(1.07);
+    filter: saturate(1.1) drop-shadow(0 3px 3px rgba(20, 44, 24, .18));
+  }
+  .stampBotanical { object-fit: contain; }
+  .stampName {
+    position: relative;
+    z-index: 1;
+    max-width: 100%;
+    padding-inline: 2px;
+    font-size: clamp(8.5px, 2.3vw, 11px);
+    font-weight: 560;
+    line-height: 1.05;
+    letter-spacing: -.04em;
+    white-space: nowrap;
+    color: rgba(24, 54, 30, .78);
+    transition: color 280ms var(--stamp-ease), transform 340ms var(--stamp-ease);
+  }
+  .stampCard[aria-pressed="true"] .stampName {
+    color: var(--stamp-accent);
+    font-weight: 680;
+    transform: translateY(-.5px);
+  }
+  /* Miniature archival wax/ink indicator dot centered below the selected stamp. */
+  .stampDot {
+    position: absolute;
+    left: 50%;
+    bottom: -8px;
+    width: 5px;
+    height: 5px;
+    border-radius: 999px;
+    background: var(--stamp-accent);
+    box-shadow: 0 0 0 2px rgba(255, 253, 246, .75);
+    transform: translateX(-50%) scale(0);
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 380ms var(--stamp-spring), opacity 240ms ease;
+  }
+  .stampCard[aria-pressed="true"] .stampDot {
+    transform: translateX(-50%) scale(1);
+    opacity: 1;
+  }
+  @media (max-width: 350px) {
+    .stampsTrack { gap: 7px; scroll-snap-type: x mandatory; }
+    .stampCard { flex-basis: max(46px, calc((100% - 28px) / 5)); }
+  }
+  .stampCounter {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 17px;
+    height: 36px;
+    margin: -2px 0 4px;
+    color: #78804d;
+    font: 550 15px/1 var(--hero-font-serif);
+    font-variant-numeric: lining-nums;
+    letter-spacing: .04em;
+  }
+  .stampCounterRule { width: 30px; height: 1px; background: currentColor; opacity: .8; }
+  .hero a:focus-visible, .hero button:focus-visible, .disclosures summary:focus-visible { outline-color: var(--ticket-ink); outline-offset: 2px; }
+
+  .purchase, .productDetails {
+    width: calc(100% - 32px);
+    justify-self: center;
+    max-width: none;
+    margin: 0;
+  }
+  .purchase { grid-area: 4 / 1; position: relative; z-index: 4; margin-top: 2px; }
+  .productDetails { grid-area: 5 / 1; margin-top: 16px; }
+  /* Responsive phone-size adjustments across narrow, large, and short phones. */
+  @media (max-width: 360px) {
+    .copy { padding: 10px 12px 0; }
+    .ticket { min-height: 80px; padding: 10px 3% 10px 5.5%; }
+    .ticket .ticketTitle { font-size: clamp(19px, 7.6cqi, 26px); }
+    .ticket .ticketTitle[data-length="medium"] { font-size: clamp(18px, 6.9cqi, 24px); }
+    .ticket .ticketTitle[data-length="long"] { font-size: clamp(16.5px, 6cqi, 22px); }
+    .ticketWeight { font-size: clamp(14.5px, 4.9cqi, 18px); }
+    .ticketPriceLabel { font-size: clamp(20px, 7.6cqi, 28px); padding-inline: 2.8cqi; }
+    .ticketArtwork { height: 54px; }
+    .model { height: clamp(250px, 80vw, 320px); margin: clamp(-20px, -4.8vw, -14px) 0 0; padding-bottom: 10px; }
+    .navigation { padding: 24px 0 4px; }
+    .stampsTrack { gap: 5px; padding: 12px 5px 16px; }
+    .stampCard { height: 68px; flex-basis: max(46px, calc((100% - 20px) / 5)); }
+    .stampArtwork { height: 35px; }
+    .stampCounter { height: 32px; font-size: 14px; gap: 13px; }
+    .purchase, .productDetails { width: calc(100% - 24px); }
+    .productDetails { margin-top: 14px; }
+    .disclosures details { padding-inline: 14px 12px; }
+    .disclosures summary { gap: 11px; font-size: clamp(16px, 4.7vw, 19px); }
+    .disclosureBody { padding: 2px 4px 14px 33px; font-size: 13.5px; }
+  }
+  @media (min-width: 430px) {
+    .layout { padding-bottom: 34px; }
+    .copy { width: 100%; max-width: 500px; justify-self: center; }
+    .model { height: clamp(355px, 84vw, 445px); margin-bottom: 0; padding-bottom: 14px; }
+    .navigation { max-width: 500px; padding: 30px 0 6px; }
+    .stampCard { height: 82px; }
+    .stampArtwork { width: min(88%, 48px); height: 44px; }
+    .stampName { font-size: 11.5px; }
+    .purchase, .productDetails { width: calc(100% - 36px); max-width: 464px; }
+  }
+  @media (max-height: 700px) {
+    .model { height: clamp(245px, 40dvh, 330px); margin-top: -14px; margin-bottom: 0; padding-bottom: 10px; }
+    .navigation { padding-top: 22px; }
+    .stampCounter { height: 30px; }
+    .productDetails { margin-top: 14px; }
+  }
+  .disclosures { gap: 5px; border: 0; }
+  .disclosures details {
+    position: relative;
+    padding-inline: 18px 16px;
+    border: 0;
+    isolation: isolate;
+  }
+  .disclosures details::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border: 11px solid transparent;
+    border-image: url("/images/specimen-collection/phone-detail-frame.svg") 11 fill / 11px stretch;
+    filter: drop-shadow(0 2px 1.6px #4f4e2017);
+    pointer-events: none;
+  }
+  .disclosures summary {
+    gap: 15px;
+    min-height: 40px;
+    padding: 5px 0;
+    color: var(--ticket-ink);
+    font: 620 clamp(17px, 4.87vw, 21px)/1.1 var(--hero-font-serif);
+    letter-spacing: -.012em;
+  }
+  .detailIcon { display: block; flex: 0 0 22px; width: 22px; height: 22px; }
+  .detailTitle { flex: 1; }
+  .accordionIcon { flex-basis: 17px; width: 17px; height: 17px; }
+  .accordionIcon::before, .accordionIcon::after { inset: 8px 2px auto; height: 1.3px; border-radius: 1px; transition: transform 200ms ease; }
+  .disclosureBody { padding: 2px 5px 16px 37px; color: #33452c; font: 400 14px/1.6 var(--hero-font-sans); }
+  .disclosureBody ul, .disclosureBody ol { padding-left: 17px; }
+  .disclosureBody li + li { margin-top: 6px; }
+  @supports (interpolate-size: allow-keywords) {
+    .productDetails { interpolate-size: allow-keywords; }
+    .disclosures details::details-content {
+      display: block;
+      block-size: 0;
+      overflow: hidden;
+      opacity: 0;
+      transition: block-size 200ms ease, opacity 160ms ease, content-visibility 200ms allow-discrete;
+    }
+    .disclosures details[open]::details-content { block-size: auto; opacity: 1; }
+  }
+
+  /* Each visible group gets its own delay. Only the paper and its contents
+     move, so the sticky landing and the model's native float stay independent. */
+  .ticket[data-entrance="waiting"] { opacity: .4; transform: translateY(8px); }
+  .ticket[data-entrance="waiting"] :is(.ticketDivider, .ticketArtwork),
+  .hero [data-entrance="waiting"]:not(.model, .ticket, :focus-within),
+  .model[data-entrance="waiting"] > [data-status] { opacity: 0; }
+  .ticket[data-entrance="playing"] { animation: ticket-rise 320ms var(--ticket-ease) var(--step-delay) backwards; }
+  .ticket[data-entrance="playing"] .ticketDivider {
+    animation: phone-divider 360ms var(--ticket-ease) calc(var(--step-delay) + 95ms) backwards;
+  }
+  .ticket[data-entrance="playing"] .ticketArtwork {
+    transform-origin: 20% 85%;
+    animation: phone-botanical 460ms var(--ticket-ease) calc(var(--step-delay) + 145ms) backwards;
+  }
+  .model[data-entrance="playing"] > [data-status] {
+    animation: phone-jar-rise 540ms var(--ticket-ease) var(--step-delay) backwards;
+  }
+  .navigation[data-entrance="playing"] .stampArrow {
+    animation: fade 320ms ease-out var(--step-delay) backwards;
+  }
+  .navigation[data-entrance="playing"] .stampCard {
+    animation: phone-stamp 360ms var(--ticket-ease) calc(var(--step-delay) + var(--stamp-delay)) backwards;
+  }
+  .navigation[data-entrance="playing"] .stampCounter {
+    animation: fade 260ms ease-out calc(var(--step-delay) + 120ms) backwards;
+  }
+  .stampCounterRule:first-child { transform-origin: right; }
+  .stampCounterRule:last-child { transform-origin: left; }
+  .navigation[data-entrance="playing"] .stampCounterRule {
+    animation: progress 380ms var(--ticket-ease) calc(var(--step-delay) + 180ms) backwards;
+  }
+  .purchase[data-entrance="playing"], .disclosures details[data-entrance="playing"] {
+    animation: slide 380ms var(--ticket-ease) var(--step-delay) backwards;
+  }
+  .disclosures details[data-entrance="playing"] .detailIcon {
+    transform-origin: 20% 80%;
+    animation: phone-botanical 360ms var(--ticket-ease) calc(var(--step-delay) + 80ms) backwards;
+  }
+
+  /* Start the exit only when the next poster is ready. Each element gets its
+     own coordinated timing so switching botanicals feels fluid and bespoke. */
+  .hero[data-phone-motion="on"][data-phone-swap] .model > [data-status] {
+    animation: phone-model-in 460ms cubic-bezier(.22, 1, .36, 1) 20ms backwards;
+  }
+  .hero[data-phone-motion="on"][data-phone-swap] .ticketCopy {
+    animation: phone-copy-in 380ms cubic-bezier(.22, 1, .36, 1) backwards;
+  }
+  .hero[data-phone-motion="on"][data-phone-swap] .ticketDivider {
+    transform-origin: center;
+    animation: phone-divider 340ms cubic-bezier(.22, 1, .36, 1) 20ms backwards;
+  }
+  .hero[data-phone-motion="on"][data-phone-swap] .ticketPriceLabel {
+    animation: phone-price-roll 360ms cubic-bezier(.22, 1, .36, 1) 45ms backwards;
+  }
+  .hero[data-phone-motion="on"][data-phone-swap] .ticketArtwork {
+    transform-origin: 28% 82%;
+    animation: phone-artwork-bloom 480ms cubic-bezier(.22, 1.28, .36, 1) 75ms backwards;
+  }
+  .hero[data-phone-motion="on"][data-phone-swap] .purchase {
+    animation: phone-purchase-settle 360ms cubic-bezier(.22, 1, .36, 1) 95ms backwards;
+  }
+  .hero[data-phone-motion="on"][data-phone-swap] .productDetails {
+    animation: phone-details-settle 380ms cubic-bezier(.22, 1, .36, 1) 120ms backwards;
+  }
+  .hero[data-phone-motion="on"][data-phone-exit] .model > [data-status] {
+    animation: phone-model-out 180ms cubic-bezier(.4, 0, 1, 1) both;
+  }
+  .hero[data-phone-motion="on"][data-phone-exit] :is(.ticketCopy, .ticketPriceLabel) {
+    animation: phone-copy-out 170ms cubic-bezier(.4, 0, 1, 1) both;
+  }
+  .hero[data-phone-motion="on"][data-phone-exit] .ticketArtwork {
+    transform-origin: 28% 82%;
+    animation: phone-artwork-out 170ms cubic-bezier(.4, 0, 1, 1) both;
+  }
+  .hero[data-phone-motion="on"][data-phone-swap] .stampCounterValue {
+    animation: phone-counter-arrive 320ms cubic-bezier(.22, 1, .36, 1) backwards;
+  }
+  .hero[data-phone-motion="on"][data-phone-swap] .stampCounterRule {
+    animation: phone-rule-breathe 420ms cubic-bezier(.22, 1, .36, 1) backwards;
+  }
+  .hero[data-phone-motion="on"][data-phone-swap] .stampCard[aria-pressed="true"] .stampArtwork {
+    animation: phone-ink 360ms cubic-bezier(.22, 1.28, .36, 1) backwards;
+  }
+  .hero[data-phone-motion="on"] .purchase button svg { transition: transform 190ms var(--ticket-ease); }
+  .hero[data-phone-motion="on"] .purchase button:enabled:active svg { transform: scale(.87); }
+  .hero[data-phone-motion="on"] .purchase button[aria-busy="true"] svg { transform: translateY(-2px) rotate(-6deg); }
+  .hero[data-phone-motion="on"] .disclosures details[open] .disclosureBody {
+    animation: phone-detail-open 200ms ease-out backwards;
+  }
+  .hero[data-phone-motion="on"] .disclosures details[open] .accordionIcon::after { transform: rotate(180deg); }
+  .hero[data-phone-motion="off"] :is(.stampCard, .accordionIcon)::before,
+  .hero[data-phone-motion="off"] :is(.stampCard, .accordionIcon)::after,
+  .hero[data-phone-motion="off"] :is(.stampCard, .stampArtwork, .stampName, .stampDot, .stampArrow),
+  .hero[data-phone-motion="off"] .stampSheen::before,
+  .hero[data-phone-motion="off"] .disclosures details::details-content,
+  .hero[data-phone-motion="off"] { transition: none; animation: none; }
+
+  /* Show focused controls immediately without restarting on blur. */
+  .hero [data-entrance]:focus-within,
+  .hero .navigation[data-entrance] :focus-visible { opacity: 1 !important; }
+}
+
+@media (max-width: 599px) and (max-device-width: 599px) and (pointer: coarse) and (hover: none) and (prefers-reduced-motion: reduce) {
+  .hero[data-arrival="true"] .landing { padding-top: 0; }
+  .hero [data-entrance="waiting"], .model[data-entrance="waiting"] > [data-status] { opacity: 1 !important; }
+  .hero .navigation *, .stampCard::before, .stampCard::after, .stampSheen::before, .accordionIcon::before, .disclosures details::details-content {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+@keyframes ticket-rise { from { opacity: .4; transform: translateY(8px); } }
+@keyframes phone-divider { from { transform: scaleY(0); } }
+@keyframes phone-botanical { from { opacity: 0; transform: rotate(-7deg) scale(.84); } }
+@keyframes phone-jar-rise { from { opacity: 0; transform: translateY(18px) scale(.955); } }
+/* Individual properties preserve the selected stamp's scale and press feedback. */
+@keyframes phone-stamp { from { opacity: 0; translate: 0 7px; rotate: -3deg; } }
+@keyframes phone-ink { 0% { transform: translate3d(0, 1.5px, 0) scale(.92); } 65% { transform: translate3d(0, -2.5px, 0) scale(1.09); } 100% { transform: translate3d(0, -1.5px, 0) scale(1.07); } }
+@keyframes phone-stamp-sheen { 0% { opacity: 0; transform: translateX(-115%); } 25% { opacity: 1; } 100% { opacity: 0; transform: translateX(115%); } }
+@keyframes phone-model-out {
+  to {
+    opacity: .18;
+    transform: translate3d(calc(-1.8 * var(--phone-offset)), 4px, 0) scale(.955);
+  }
+}
+@keyframes phone-model-in {
+  from {
+    opacity: .22;
+    transform: translate3d(calc(1.6 * var(--phone-offset)), 10px, 0) scale(.935);
+  }
+  to { opacity: 1; transform: none; }
+}
+@keyframes phone-copy-out {
+  to {
+    opacity: 0;
+    transform: translate3d(calc(-1 * var(--phone-offset)), -4px, 0);
+  }
+}
+@keyframes phone-copy-in {
+  from {
+    opacity: 0;
+    transform: translate3d(var(--phone-offset), 6px, 0);
+  }
+  to { opacity: 1; transform: none; }
+}
+@keyframes phone-price-roll {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to { opacity: 1; transform: none; }
+}
+@keyframes phone-artwork-out {
+  to {
+    opacity: 0;
+    transform: rotate(6deg) scale(.86);
+  }
+}
+@keyframes phone-artwork-bloom {
+  from {
+    opacity: 0;
+    transform: rotate(-10deg) scale(.76);
+  }
+  to { opacity: 1; transform: none; }
+}
+@keyframes phone-purchase-settle {
+  from {
+    opacity: .6;
+    transform: translate3d(0, 8px, 0) scale(.985);
+  }
+  to { opacity: 1; transform: none; }
+}
+@keyframes phone-details-settle {
+  from {
+    opacity: .55;
+    transform: translate3d(0, 10px, 0);
+  }
+  to { opacity: 1; transform: none; }
+}
+@keyframes phone-rule-breathe {
+  from { opacity: .35; transform: scaleX(.45); }
+  to { opacity: .8; transform: scaleX(1); }
+}
+@keyframes phone-detail-open { from { opacity: .35; transform: translateY(-4px); } }
+@keyframes phone-counter-arrive { from { opacity: 0; transform: translate3d(0, 7px, 0); } to { opacity: 1; transform: none; } }

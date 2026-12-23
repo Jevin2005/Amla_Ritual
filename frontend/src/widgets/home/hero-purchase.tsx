@@ -14,6 +14,7 @@ type HeroPurchaseProps = {
   size?: string;
   currencyCode?: string;
   cursorMotion?: boolean;
+  presentation?: "standard" | "responsive";
 };
 
 export function HeroPurchase({
@@ -24,16 +25,22 @@ export function HeroPurchase({
   size,
   currencyCode: suppliedCurrencyCode,
   cursorMotion = true,
+  presentation = "standard",
 }: HeroPurchaseProps) {
   const {
     products,
+    cart,
+    cartError,
     addToCart,
     isWishlisted,
     toggleWishlist,
     isCartBusy,
   } = useStore();
   const [added, setAdded] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [localError, setLocalError] = useState("");
   const resetTimer = useRef<number | null>(null);
+  const addingRef = useRef(false);
   const wished = isWishlisted(slug);
   const product = products.find((item) => item.slug === slug);
   const variant = product ? getDefaultVariant(product) : null;
@@ -49,6 +56,7 @@ export function HeroPurchase({
   const currencyCode = variant?.currencyCode || product?.currencyCode || suppliedCurrencyCode || "INR";
   const available =
     variant?.availableForSale ?? product?.availableForSale ?? true;
+  const busy = submitting || isCartBusy;
 
   useEffect(() => {
     return () => {
@@ -57,16 +65,38 @@ export function HeroPurchase({
   }, []);
 
   const add = async () => {
+    if (addingRef.current || busy || !available) return;
+    addingRef.current = true;
     setAdded(false);
-    const nextCart = await addToCart(slug, 1, true, variant?.id);
-    if (!nextCart) return;
-    setAdded(true);
-    if (resetTimer.current) window.clearTimeout(resetTimer.current);
-    resetTimer.current = window.setTimeout(() => setAdded(false), 1800);
+    setLocalError("");
+    setSubmitting(true);
+    try {
+      const currentQuantity = cart
+        .filter((item) => variant?.id ? item.variantId === variant.id : item.slug === slug && !item.variantId)
+        .reduce((quantity, item) => quantity + item.quantity, 0);
+      const nextCart = await addToCart(slug, 1, true, variant?.id, product);
+      if (!nextCart) {
+        setLocalError(cartError || "Could not add this item to your bag. Please try again.");
+        return;
+      }
+      const confirmedQuantity = nextCart.items
+        .filter((item) => variant?.id ? item.variantId === variant.id : item.slug === slug && !item.variantId)
+        .reduce((quantity, item) => quantity + item.quantity, 0);
+      if (confirmedQuantity <= currentQuantity) {
+        setLocalError(cartError || "Could not confirm item in your bag. Please check your bag.");
+        return;
+      }
+      setAdded(true);
+      if (resetTimer.current) window.clearTimeout(resetTimer.current);
+      resetTimer.current = window.setTimeout(() => setAdded(false), 1800);
+    } finally {
+      addingRef.current = false;
+      setSubmitting(false);
+    }
   };
 
   return (
-    <div className={styles.purchase}>
+    <div className={`${styles.purchase} ${presentation === "responsive" ? styles.responsivePurchase : ""}`}>
       <div className={styles.priceRow}>
         <div className="flex flex-wrap items-baseline gap-2">
           <span className={hasPrice ? styles.price : styles.weight}>
@@ -105,16 +135,21 @@ export function HeroPurchase({
           className={styles.add}
           type="button"
           onClick={() => void add()}
-          disabled={!available || isCartBusy}
+          disabled={!available || busy}
+          aria-busy={busy}
         >
-          {isCartBusy
-            ? "Updating…"
-            : !available
-              ? "Sold out"
-              : added
-                ? "Added"
-                : "Add to bag"}
-          <span aria-hidden="true">{added ? "✓" : "→"}</span>
+          {presentation === "responsive" && (
+            <svg className={styles.bagIcon} width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={added ? "2.1" : "1.55"} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              {added
+                ? <path d="M5 12.5 9.8 17.3 19.2 7.5" />
+                : <path d="M4 7.5h16l1.3 14H2.7l1.3-14Z M8 9V6a4 4 0 0 1 8 0v3" />}
+            </svg>
+          )}
+          {presentation === "responsive" ? <>
+            <span className={styles.standardLabel}>{busy ? "Updating…" : !available ? "Sold out" : added ? "Added" : "Add to bag"}<span aria-hidden="true">{added ? "✓" : "→"}</span></span>
+            <span className={styles.ticketLabel}>{busy ? "Adding…" : !available ? "Sold out" : added ? "Added" : "Add to bag"}</span>
+            <span className={styles.ticketPrice}>{hasPrice ? formatCurrency(currentPricePaise, currencyCode) : "View details"}</span>
+          </> : <>{busy ? "Updating…" : !available ? "Sold out" : added ? "Added" : "Add to bag"}<span aria-hidden="true">{added ? "✓" : "→"}</span></>}
         </button>
         <button
           className={styles.wishlist}
@@ -131,6 +166,11 @@ export function HeroPurchase({
           </svg>
         </button>
       </div>
+      {localError && (
+        <p className={styles.error} role="alert">
+          {localError}
+        </p>
+      )}
       <MagneticLink
         className={styles.explore}
         href="#featured-ritual"

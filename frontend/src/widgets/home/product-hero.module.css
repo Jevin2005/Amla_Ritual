@@ -28,6 +28,7 @@
   height: var(--stage-height);
   min-height: var(--story-height);
   overflow: hidden;
+  contain: layout paint;
   background: radial-gradient(ellipse at 52% 20%, #fffcf580, transparent 70%), var(--hero-cream);
   pointer-events: auto;
   touch-action: pan-y pinch-zoom;
@@ -70,6 +71,8 @@
   transform: translate3d(-50%, 0, 0);
   transform-origin: 50% 50%;
   pointer-events: none;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
   will-change: transform;
 }
 .seal { z-index: 1; transform-origin: 50% 50%; }
@@ -78,16 +81,16 @@
 .arc text { fill: var(--hero-lime); font-family: var(--font-cormorant), Georgia, serif; font-size: 74px; font-weight: 500; letter-spacing: 1.4px; text-rendering: geometricPrecision; }
 .products { position: absolute; inset: 0; width: 100%; height: 100%; }
 .products { z-index: 4; pointer-events: none; }
-.product { position: absolute; z-index: 1; display: block; width: 40.7dvh; pointer-events: auto; border-radius: 15%; -webkit-tap-highlight-color: transparent; will-change: transform; touch-action: pan-y pinch-zoom; user-select: none; }
+.product { position: absolute; z-index: 1; display: block; width: 40.7dvh; pointer-events: auto; border-radius: 15%; -webkit-tap-highlight-color: transparent; backface-visibility: hidden; -webkit-backface-visibility: hidden; will-change: transform; touch-action: pan-y pinch-zoom; user-select: none; }
 .product:focus-visible { outline: 1px solid var(--forest); outline-offset: 14px; }
 .float { position: absolute; inset: 0; pointer-events: none; }
 .swipeHint { display: none; }
 /* Frame the transparent source at the jar bounds without changing its artwork. */
 .artwork { position: absolute; left: -33.2%; top: -13%; width: 166.4%; height: 123%; pointer-events: none; animation: jarEntrance 700ms var(--ease) both; }
-@keyframes jarEntrance { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes jarEntrance { from { opacity: 0; transform: translate3d(0, 18px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
 /* The artwork supplies its own lighting. Keep swipes on image layers without
    a changing filter or stacking order at any viewport width. */
-.jarImage { object-fit: contain; }
+.jarImage { object-fit: contain; transform: translateZ(0); }
 .discover {
   position: fixed; left: 0; top: 0; z-index: 7; width: max-content;
   color: var(--forest); pointer-events: none; user-select: none;
@@ -147,7 +150,7 @@
 .skip:hover::after { transform: scaleX(1); transform-origin: left; }
 .hero[data-revealing="true"] :is(.caption, .skip, .progress) { visibility: hidden; }
 .progress { position: absolute; bottom: 0; left: 0; right: 0; height: 2px; z-index: 6; }
-.progress span { display: block; height: 100%; background: var(--hero-lime); transform: scaleX(0); transform-origin: left; }
+.progress span { display: block; height: 100%; background: var(--hero-lime); transform: scaleX(0); transform-origin: left; will-change: transform; }
 @media (max-width: 680px) {
   .caption { left: 16px; bottom: max(8px, env(safe-area-inset-bottom)); font-size: 8px; padding: 9px 12px; }
   .caption > span + span { display: none; }

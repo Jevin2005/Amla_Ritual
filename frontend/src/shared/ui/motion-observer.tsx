@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { useStore } from "@/features/store/store-provider";
 
 const revealSelector =
-  "main > section:not(:first-child), main > article, main .grid > article:not([data-reveal-ignore]), main [data-motion-reveal]";
+  "main > section:not(:first-child), main > article, main .grid > article:not([data-reveal-ignore]), main [data-motion-reveal], main nav[aria-label='Botanical care categories'] > a, main #faq details";
 
 // Shared across effect re-runs, without adding attributes to React-owned HTML.
 const revealedElements = new WeakSet<HTMLElement>();
@@ -39,16 +39,56 @@ export function MotionObserver() {
       if (!animate || !motionSettings.enabled || reducedMotion.matches || document.hidden || !element.animate) return;
 
       const siblings = element.parentElement ? Array.from(element.parentElement.children) : [];
+      const siblingIndex = Math.max(0, siblings.indexOf(element));
       const pace = element.closest('[data-home-motion="calm"]') ? 1.25 : 1;
-      const delay = Math.min(Math.max(0, siblings.indexOf(element)), 3) * (compactScreen.matches ? 35 : 65);
+      const delay = Math.min(siblingIndex, 4) * (compactScreen.matches ? 35 : 70);
       const image = element.dataset.motionReveal === "image";
-      const keyframes: Keyframe[] = image && !compactScreen.matches
-        ? [{ opacity: 0.4, clipPath: "inset(8% 0 8% 0)" }, { opacity: 1, clipPath: "inset(0% 0 0% 0)" }]
-        : [{ opacity: 0, transform: `translate3d(0, ${compactScreen.matches ? 12 : 26}px, 0)` }, { opacity: 1, transform: "none" }];
+      const isCard = element.tagName === "ARTICLE";
+      const isHeading = /^H[1-3]$/.test(element.tagName);
+      const inFaq = Boolean(element.closest("#faq"));
+      const driftX = isCard && !compactScreen.matches ? (siblingIndex % 2 === 0 ? -10 : 10) : 0;
+      const tilt = isCard && !compactScreen.matches ? (siblingIndex % 2 === 0 ? -0.65 : 0.65) : 0;
+
+      let keyframes: Keyframe[];
+      let duration = compactScreen.matches ? 480 : 780;
+      let easing = "cubic-bezier(0.22, 1, 0.36, 1)";
+
+      if (image && !compactScreen.matches) {
+        keyframes = [
+          { opacity: 0.35, clipPath: "inset(9% 0 9% 0)", transform: "scale(1.05)" },
+          { opacity: 1, clipPath: "inset(0% 0 0% 0)", transform: "scale(1)" },
+        ];
+        duration = 960;
+        easing = "cubic-bezier(0.16, 1, 0.3, 1)";
+      } else if (isHeading && !compactScreen.matches) {
+        keyframes = [
+          { opacity: 0, clipPath: "inset(0 0 100% 0)", transform: "translate3d(0, 18px, 0)" },
+          { opacity: 1, clipPath: "inset(0 0 0% 0)", transform: "none" },
+        ];
+        duration = 820;
+        easing = "cubic-bezier(0.16, 1, 0.3, 1)";
+      } else if (inFaq) {
+        keyframes = [
+          { opacity: 0, transform: `translate3d(${compactScreen.matches ? -6 : -14}px, ${compactScreen.matches ? 8 : 12}px, 0)` },
+          { opacity: 1, transform: "none" },
+        ];
+      } else if (isCard && !compactScreen.matches) {
+        keyframes = [
+          { opacity: 0, transform: `translate3d(${driftX}px, 26px, 0) rotate(${tilt}deg) scale(0.968)` },
+          { opacity: 1, transform: "none" },
+        ];
+        duration = 840;
+      } else {
+        keyframes = [
+          { opacity: 0, transform: `translate3d(0, ${compactScreen.matches ? 12 : 24}px, 0) scale(${compactScreen.matches ? 1 : 0.988})` },
+          { opacity: 1, transform: "none" },
+        ];
+      }
+
       const animation = element.animate(keyframes, {
-        duration: (compactScreen.matches ? 480 : image ? 950 : 760) * motionSettings.duration * pace,
+        duration: duration * motionSettings.duration * pace,
         delay: delay * motionSettings.duration,
-        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+        easing,
         fill: "backwards",
       });
       animations.set(element, animation);
@@ -57,6 +97,31 @@ export function MotionObserver() {
       };
       animation.onfinish = clear;
       animation.oncancel = clear;
+
+      // Hand-drawn botanical stroke reveal for line-art SVG illustrations inside cards (e.g. Scoop / Mix / Apply).
+      if (isCard && typeof element.querySelectorAll === "function") {
+        const strokes = element.querySelectorAll<SVGGeometryElement>("svg[aria-hidden='true'] path, svg[aria-hidden='true'] ellipse, svg[aria-hidden='true'] line");
+        strokes.forEach((shape, shapeIndex) => {
+          if (typeof shape.getTotalLength !== "function" || typeof shape.animate !== "function") return;
+          const length = shape.getTotalLength();
+          if (!Number.isFinite(length) || length <= 0 || length > 600) return;
+          const strokeAnimation = shape.animate([
+            { strokeDasharray: `${length} ${length}`, strokeDashoffset: length, opacity: 0.25 },
+            { strokeDasharray: `${length} ${length}`, strokeDashoffset: 0, opacity: 1 },
+          ], {
+            duration: (compactScreen.matches ? 620 : 920) * motionSettings.duration * pace,
+            delay: (delay + 120 + shapeIndex * 90) * motionSettings.duration,
+            easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+            fill: "backwards",
+          });
+          animations.set(shape as unknown as HTMLElement, strokeAnimation);
+          const clearStroke = () => {
+            if (animations.get(shape as unknown as HTMLElement) === strokeAnimation) animations.delete(shape as unknown as HTMLElement);
+          };
+          strokeAnimation.onfinish = clearStroke;
+          strokeAnimation.oncancel = clearStroke;
+        });
+      }
 
       for (const [index, line] of element.querySelectorAll<HTMLElement>(".line-reveal-text").entries()) {
         const lineAnimation = line.animate([

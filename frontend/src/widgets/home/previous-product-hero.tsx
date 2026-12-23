@@ -3,7 +3,8 @@
 import { MediaImage as Image } from "@/shared/ui/media-image";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { getHomepageHeroProducts, type HomepageHeroProduct, type Product } from "@/domain/catalog/products";
+import { formatCurrency, getDefaultVariant, getHomepageHeroProducts, type HomepageHeroProduct, type Product } from "@/domain/catalog/products";
+import { getBotanicalProfile } from "@/domain/catalog/botanical-uses";
 import { nextHeroIndex, type HeroSettings } from "@/domain/catalog/hero";
 import { getHeroPresentation } from "./hero-presentation";
 import { ProductModel } from "@/features/catalog/product-model";
@@ -19,9 +20,24 @@ import { shopifyImageLoader } from "@/shared/media/image-delivery";
 import { HeroPurchase } from "./hero-purchase";
 import styles from "./previous-product-hero.module.css";
 
+const phoneStampOrder = ["amla", "reetha", "shikakai", "indigo", "hibiscus", "bhringraj"] as const;
+const phoneDisplayQuery = "(max-width: 599px) and (max-device-width: 599px) and (pointer: coarse) and (hover: none)";
+
+function botanicalName(product: Product) {
+  return product.name.replace(/^NatureMist\s+/i, "");
+}
+
+function phonePosterUrl(product: HomepageHeroProduct) {
+  const profile = getBotanicalProfile(product);
+  return profile ? `/images/hero/naturemist-${profile.image}-200g.png` : product.heroPoster.url;
+}
+
 export function PreviousProductHero({ products, settings }: { products: Product[]; settings: HeroSettings }) {
   const { content: { motionSettings }, track } = useStore();
   const slides = useMemo(() => getHomepageHeroProducts(products), [products]);
+  const phoneSlides = useMemo(() => phoneStampOrder.flatMap((image) =>
+    slides.filter((slide) => getBotanicalProfile(slide)?.image === image).slice(0, 1),
+  ), [slides]);
   const [selected, setSelected] = useState(0);
   const [paused, setPaused] = useState(false);
   const [hovered, setHovered] = useState(false);
@@ -32,6 +48,9 @@ export function PreviousProductHero({ products, settings }: { products: Product[
   const [revision, setRevision] = useState(0);
   const [modelInteracting, setModelInteracting] = useState(false);
   const [modelHovered, setModelHovered] = useState(false);
+  const [phoneMode, setPhoneMode] = useState(false);
+  const [phoneDirection, setPhoneDirection] = useState<1 | -1>(1);
+  const revealedSteps = useRef(new Set<string>());
   const [readyImages, setReadyImages] = useState<string[]>([]);
   const [requested, setRequested] = useState<number | null>(null);
   const [loadingModels, setLoadingModels] = useState<string[]>([]);
@@ -43,12 +62,20 @@ export function PreviousProductHero({ products, settings }: { products: Product[
   const posterImages = useRef(new Map<string, HTMLImageElement>());
   const mobileBackgrounds = useRef(new Map<string, HTMLCanvasElement>());
   const modelContainerRef = useRef<HTMLDivElement>(null);
+  const stampsTrackRef = useRef<HTMLDivElement>(null);
+  const swipeOrigin = useRef<{ x: number; y: number } | null>(null);
   const interactingRef = useRef(false);
   const finePointer = useFinePointer();
   const compactViewport = useCompactViewport();
   const reducedMotion = useReducedMotion();
   const pageVisible = usePageVisible();
-  const index = nextHeroIndex(selected, slides.length, 0);
+  const desktopIndex = nextHeroIndex(selected, slides.length, 0);
+  const desktopProduct = slides[desktopIndex];
+  const activePhoneIndex = phoneSlides.findIndex((slide) => slide.heroEntryId === desktopProduct?.heroEntryId);
+  const phoneIndex = activePhoneIndex >= 0 ? activePhoneIndex : 0;
+  const index = phoneMode && phoneSlides.length
+    ? slides.findIndex((slide) => slide.heroEntryId === phoneSlides[phoneIndex].heroEntryId)
+    : desktopIndex;
   const product = slides[index];
   const modelLoading = Boolean(product && loadingModels.includes(product.heroModel.url));
   const posterReady = Boolean(product && readyImages.includes(product.heroPoster.url));
@@ -62,7 +89,7 @@ export function PreviousProductHero({ products, settings }: { products: Product[
   const duration = (product?.heroDurationSeconds ?? settings.intervalSeconds) * 1.2;
   const moving = motionSettings.enabled && !reducedMotion;
   const transitioning = moving && settings.transition !== "none";
-  const animateMedia = compactViewport && transitioning && inView && pageVisible;
+  const animateMedia = compactViewport && !phoneMode && transitioning && inView && pageVisible;
   const activeTransition = animateMedia && mediaTransition?.incomingId === product?.heroEntryId ? mediaTransition : null;
   const transitionReady = Boolean(activeTransition?.posterReady && activeTransition.backgroundReady);
   // Give each product change a readable reveal on both CSS and WebGL paths.
@@ -70,8 +97,8 @@ export function PreviousProductHero({ products, settings }: { products: Product[
   const mediaLayers = activeTransition && product ? [activeTransition.outgoing, product] : product ? [product] : [];
   const departingProduct = mediaTransition?.outgoing;
   const mediaToken = mediaTransition?.token;
-  const playing = mediaReady && !modelLoading && !activeTransition && requested === null && slides.length > 1 && settings.autoplay && !paused && !focused && !modelInteracting && !modelHovered && moving && pageVisible && inView;
-  const showProgress = mediaReady && slides.length > 1 && settings.autoplay && moving && pageVisible && inView;
+  const playing = !phoneMode && mediaReady && !modelLoading && !activeTransition && requested === null && slides.length > 1 && settings.autoplay && !paused && !focused && !modelInteracting && !modelHovered && moving && pageVisible && inView;
+  const showProgress = !phoneMode && mediaReady && slides.length > 1 && settings.autoplay && moving && pageVisible && inView;
   const heroBackgrounds = useMemo(() => slides.map((slide) => ({ ...slide.heroBackground, url: shopifyImageLoader({ src: slide.heroBackground.url, width: 1600 }) })), [slides]);
   const heroPosters = useMemo(() => slides.map((slide) => ({ ...slide.heroPoster, url: shopifyImageLoader({ src: slide.heroPoster.url, width: 960 }) })), [slides]);
   const posterCursor = finePointer && settings.cursorMotion && motionSettings.cursor && motionSettings.intensity > 0;
@@ -89,6 +116,37 @@ export function PreviousProductHero({ products, settings }: { products: Product[
   const remainingTimeRef = useRef<number>(duration * 1000);
   const startTimeRef = useRef<number>(0);
   const timerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const query = window.matchMedia(phoneDisplayQuery);
+    const update = () => {
+      const screenWidth = window.screen?.width || window.innerWidth;
+      const screenHeight = window.screen?.height || window.innerHeight;
+      setPhoneMode(query.matches && Math.min(screenWidth, screenHeight) < 600);
+    };
+    update();
+    query.addEventListener("change", update);
+    window.addEventListener("resize", update, { passive: true });
+    return () => {
+      query.removeEventListener("change", update);
+      window.removeEventListener("resize", update);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!phoneMode || !product) return;
+    const stampsTrack = stampsTrackRef.current;
+    const selectedStamp = Array.from(stampsTrack?.querySelectorAll<HTMLButtonElement>("[data-stamp-id]") ?? [])
+      .find((stamp) => stamp.dataset.stampId === product.heroEntryId);
+    if (!selectedStamp) return;
+    const stamp = selectedStamp.getBoundingClientRect();
+    const track = stampsTrack?.getBoundingClientRect();
+    if (!track) return;
+    if (stamp.left < track.left || stamp.right > track.right) {
+      selectedStamp.scrollIntoView({ block: "nearest", inline: "nearest", behavior: reducedMotion ? "auto" : "smooth" });
+    }
+  }, [phoneMode, product, reducedMotion]);
   useEffect(() => {
     remainingTimeRef.current = duration * 1000;
     startTimeRef.current = 0;
@@ -149,8 +207,39 @@ export function PreviousProductHero({ products, settings }: { products: Product[
   }, [start3DInteraction, compactViewport, product?.heroEntryId]);
 
   useEffect(() => {
-    if (!compactViewport) return;
+    const section = root.current;
+    if (!section || typeof section.querySelectorAll !== "function") return;
+    backgroundImages.current.clear();
+    posterImages.current.clear();
+    for (const image of Array.from(section.querySelectorAll<HTMLImageElement>("img[data-background-image]"))) {
+      const id = image.dataset.backgroundImage;
+      if (id) backgroundImages.current.set(id, image);
+    }
+    for (const image of Array.from(section.querySelectorAll<HTMLImageElement>("img[data-poster-id]"))) {
+      const id = image.dataset.posterId;
+      if (id) posterImages.current.set(id, image);
+    }
+  }, [phoneMode, readyImages, product?.heroEntryId, requested]);
+
+  useEffect(() => {
+    if (!compactViewport || phoneMode) {
+      if (phoneMode) {
+        backgroundImages.current.clear();
+        mobileBackgrounds.current.clear();
+      }
+      return;
+    }
     const layers = [departingProduct, product].filter((slide): slide is HomepageHeroProduct => Boolean(slide));
+    const validIds = new Set(layers.map((slide) => slide.heroEntryId));
+    const currentSection = root.current;
+    const sectionCanvases = typeof currentSection?.querySelectorAll === "function"
+      ? Array.from(currentSection.querySelectorAll<HTMLCanvasElement>("canvas[data-background-id]"))
+      : [];
+    mobileBackgrounds.current.forEach((canvas, id) => { if (!validIds.has(id)) mobileBackgrounds.current.delete(id); });
+    for (const canvas of sectionCanvases) {
+      const id = canvas.dataset.backgroundId;
+      if (id && validIds.has(id)) mobileBackgrounds.current.set(id, canvas);
+    }
     let frame = 0;
     let disposed = false;
     const draw = () => {
@@ -197,7 +286,7 @@ export function PreviousProductHero({ products, settings }: { products: Product[
       images.forEach((image) => image.removeEventListener("load", schedule));
       window.removeEventListener("resize", schedule);
     };
-  }, [compactViewport, product, departingProduct, mediaToken, markLayerReady]);
+  }, [compactViewport, phoneMode, product, departingProduct, mediaToken, markLayerReady]);
 
   useEffect(() => {
     if (!mediaTransition || (animateMedia && !transitionReady)) return;
@@ -250,18 +339,77 @@ export function PreviousProductHero({ products, settings }: { products: Product[
     return () => { observer.disconnect(); handoffObserver?.disconnect(); };
   }, [hasProduct]);
 
+  // The opening scene overlaps the ticket. Only start the sequence after its
+  // handoff, then stagger the rows that actually share a screen. On shorter
+  // phones later rows get their own immediate entrance as the user scrolls.
+  useEffect(() => {
+    const section = root.current;
+    if (!section || !phoneMode || !transitioning || !("IntersectionObserver" in window)) return;
+    const steps = Array.from(section.querySelectorAll<HTMLElement>("[data-phone-step]"))
+      .filter((step) => !revealedSteps.current.has(step.dataset.phoneStep!));
+    if (!steps.length) return;
+
+    const threshold = 0.2;
+    const observer = new IntersectionObserver((entries) => {
+      let delay = 0;
+      // The purchase controls come earlier in DOM order than in the phone grid.
+      for (const entry of entries.sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)) {
+        if (!entry.isIntersecting || entry.intersectionRatio < threshold) continue;
+        const step = entry.target as HTMLElement;
+        const name = step.dataset.phoneStep!;
+        observer.unobserve(step);
+        revealedSteps.current.add(name);
+        step.style.setProperty("--step-delay", `${delay}ms`);
+        step.dataset.entrance = "playing";
+        delay += name === "stamps" ? 215 : 90;
+      }
+    }, { threshold });
+    // Prepare behind the opening hero to avoid flashing the finished layout
+    // for a frame before the first intersection callback.
+    for (const step of steps) {
+      step.dataset.entrance = "waiting";
+      if (visited) observer.observe(step);
+    }
+    return () => {
+      observer.disconnect();
+      for (const step of steps) {
+        delete step.dataset.entrance;
+        step.style.removeProperty("--step-delay");
+      }
+    };
+  }, [phoneMode, transitioning, visited, product?.heroEntryId]);
+
   const goTo = useCallback((next: number) => {
     if (!Number.isInteger(next)) return;
     const target = nextHeroIndex(next, slides.length, 0);
     setRequested(target === index ? null : target);
   }, [index, slides.length]);
+  const goToPhoneStamp = useCallback((stampIndex: number, direction: 1 | -1 = stampIndex < phoneIndex ? -1 : 1) => {
+    const target = phoneSlides[stampIndex];
+    if (!target) return;
+    const slideIndex = slides.findIndex((slide) => slide.heroEntryId === target.heroEntryId);
+    if (slideIndex >= 0) {
+      setPhoneDirection(direction);
+      goTo(slideIndex);
+    }
+  }, [goTo, phoneIndex, phoneSlides, slides]);
 
-  // Keep the displayed slide intact until both images for the requested slide
-  // have decoded. Only one upcoming slide is fetched, never the entire carousel.
-  const upcomingIndex = requested ?? nextHeroIndex(index, slides.length);
+  // A phone selection only needs the local jar poster while the GLB starts.
+  // The wider layout also waits for the full background and photo to decode.
+  const upcomingIndex = requested ?? (phoneMode ? index : nextHeroIndex(index, slides.length));
   const upcoming = slides[upcomingIndex];
+  const upcomingPoster = phoneMode && upcoming ? phonePosterUrl(upcoming) : upcoming?.heroPoster.url;
   useEffect(() => {
-    if (requested === null || !upcoming || !readyImages.includes(upcoming.heroPoster.url) || !readyImages.includes(upcoming.heroBackground.url)) return;
+    if (requested === null || !upcoming || !upcomingPoster || !readyImages.includes(upcomingPoster)
+      || (!phoneMode && !readyImages.includes(upcoming.heroBackground.url))) return;
+    if (phoneMode) {
+      const timer = window.setTimeout(() => {
+        setSelected(upcomingIndex);
+        setRequested(null);
+        setRevision((rev) => rev + 1);
+      }, transitioning ? 180 : 0);
+      return () => window.clearTimeout(timer);
+    }
     const frame = requestAnimationFrame(() => {
       const retainedPoster = posterImages.current.get(upcoming.heroEntryId);
       setMediaTransition(animateMedia && product ? {
@@ -275,7 +423,7 @@ export function PreviousProductHero({ products, settings }: { products: Product[
       setRevision((rev) => rev + 1);
     });
     return () => cancelAnimationFrame(frame);
-  }, [requested, upcoming, upcomingIndex, readyImages, animateMedia, product, revision]);
+  }, [requested, upcoming, upcomingIndex, upcomingPoster, readyImages, animateMedia, product, revision, phoneMode, transitioning]);
 
   const handlePosterClick = () => {
     if (slides.length > 1) {
@@ -324,7 +472,16 @@ export function PreviousProductHero({ products, settings }: { products: Product[
   if (!product) return null;
 
   const { theme, firstLine, productLine, tagline, description } = getHeroPresentation(product);
-  const animation = !mediaReady || !visited || reducedMotion || !motionSettings.enabled ? "none" : settings.transition;
+  const botanical = getBotanicalProfile(product);
+  const heroModel = phoneMode && botanical
+    ? { ...product.heroModel, url: `/models/rounded-labels/naturemist-${botanical.image}-floating-rounded.glb` }
+    : product.heroModel;
+  const defaultVariant = getDefaultVariant(product);
+  const ticketPrice = defaultVariant?.pricePaise ?? product.pricePaise;
+  const ticketCurrency = defaultVariant?.currencyCode || product.currencyCode || "INR";
+  const ticketName = botanicalName(product);
+  const animation = phoneMode || !mediaReady || !visited || !moving ? "none" : settings.transition;
+  const phoneChanging = phoneMode && requested !== null && Boolean(upcomingPoster && readyImages.includes(upcomingPoster));
   const heroTransitionDuration = mediaDuration;
 
   return (
@@ -338,11 +495,16 @@ export function PreviousProductHero({ products, settings }: { products: Product[
       }}
       onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}
       data-theme={theme.key}
+      data-botanical={botanical?.image}
+      data-phone-motion={phoneMode ? transitioning ? "on" : "off" : undefined}
+      data-phone-swap={(phoneMode && revision > 0) || undefined}
+      data-phone-exit={phoneChanging || undefined}
       data-media-ready={mediaReady}
       data-media-transition={activeTransition ? transitionReady ? "running" : "preparing" : "idle"}
       data-transition={animation}
       data-hovered={hovered ? "true" : undefined}
       style={{
+        "--phone-offset": phoneMode ? `${phoneDirection * 10}px` : undefined,
         "--hero-heading": theme.heading,
         "--hero-body": theme.body,
         "--hero-accent": theme.accent,
@@ -355,12 +517,13 @@ export function PreviousProductHero({ products, settings }: { products: Product[
       } as CSSProperties}>
       <div className={styles.landing} data-hero-landing>
       <div className={styles.background} data-transition={animation} aria-hidden="true">
-        {mediaLayers.map((slide) => <div key={slide.heroEntryId} className={styles.mediaLayer} style={{ backgroundColor: getHeroPresentation(slide).theme.surface }}
+        {!phoneMode && mediaLayers.map((slide) => <div key={slide.heroEntryId} className={styles.mediaLayer} style={{ backgroundColor: getHeroPresentation(slide).theme.surface }}
           data-layer={activeTransition ? slide.heroEntryId === product.heroEntryId ? "incoming" : "outgoing" : "current"}
           data-active={transitionReady} data-transition={animation}>
-          <Image ref={(node) => { if (node) backgroundImages.current.set(slide.heroEntryId, node); else backgroundImages.current.delete(slide.heroEntryId); }}
-            src={slide.heroBackground.url} alt="" fill sizes="(max-width: 900px) 300vh, 100vw" loading="eager" className={styles.backgroundImage} onLoad={() => markReady(slide.heroBackground.url)} />
-          <canvas ref={(node) => { if (node) mobileBackgrounds.current.set(slide.heroEntryId, node); else mobileBackgrounds.current.delete(slide.heroEntryId); }} className={styles.mobileBackground} />
+          <Image data-background-image={slide.heroEntryId}
+            src={slide.heroBackground.url} alt="" fill sizes="(max-width: 900px) 300vh, 100vw" loading="eager" className={styles.backgroundImage}
+            onLoad={() => markReady(slide.heroBackground.url)} />
+          <canvas data-background-id={slide.heroEntryId} className={styles.mobileBackground} />
         </div>)}
         {visited && mediaReady && effectsReady && !compactViewport && finePointer && slides.length > 1 && transitioning && webgl && (
           <SheryBackground
@@ -374,8 +537,50 @@ export function PreviousProductHero({ products, settings }: { products: Product[
           />
         )}
       </div>
-      <div className={styles.layout} role="group" aria-roledescription="slide" aria-label={`${index + 1} of ${slides.length}: ${product.name}`}>
-        <div className={styles.copy} key={`copy-${product.heroEntryId}`} data-transition={animation}>
+      <div className={styles.layout} role="group" aria-roledescription="slide" aria-label={`${phoneMode ? phoneIndex + 1 : index + 1} of ${phoneMode ? phoneSlides.length : slides.length}: ${product.name}`}>
+        <div className={styles.copy} data-transition={animation}>
+          <Link
+            href={`/shop/${product.slug}`}
+            className={styles.ticket}
+            data-ticket
+            data-entered={visited}
+            data-phone-step="ticket"
+            aria-label={`View ${product.name}${product.size ? `, ${product.size}` : ""}, ${formatCurrency(ticketPrice, ticketCurrency)}`}
+            onClick={(event) => {
+              if (swipeOrigin.current) { event.preventDefault(); return; }
+              if (product.id) track("select_item", { item_id: product.id });
+            }}
+            onTouchStart={({ touches }) => {
+              swipeOrigin.current = touches.length === 1 && phoneSlides.length > 1
+                ? { x: touches[0].clientX, y: touches[0].clientY } : null;
+            }}
+            onTouchCancel={() => { swipeOrigin.current = null; }}
+            onTouchEnd={(event) => {
+              const start = swipeOrigin.current;
+              swipeOrigin.current = null;
+              if (!start || !event.changedTouches.length) return;
+              const dx = event.changedTouches[0].clientX - start.x;
+              const dy = event.changedTouches[0].clientY - start.y;
+              if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+                event.preventDefault();
+                const direction = dx < 0 ? 1 : -1;
+                goToPhoneStamp(nextHeroIndex(phoneIndex, phoneSlides.length, direction), direction);
+              }
+            }}
+          >
+            <div className={styles.ticketCopy} key={`name-${product.heroEntryId}`}>
+              <h2 className={styles.ticketTitle} data-length={ticketName.length > 13 ? "long" : ticketName.length > 11 ? "medium" : "short"}>{ticketName}</h2>
+              <p className={styles.ticketWeight}>{product.size || "Size not listed"}</p>
+            </div>
+            <span className={styles.ticketDivider} aria-hidden="true" />
+            <strong className={styles.ticketPriceLabel} key={`price-${product.heroEntryId}`}>{formatCurrency(ticketPrice, ticketCurrency)}</strong>
+            <div className={styles.ticketArtwork} key={`art-${product.heroEntryId}`}>
+              {botanical && <Image src={`/images/specimen-collection/phone-${botanical.image}-engraving.svg`}
+                alt="" fill sizes="(max-width: 599px) 20vw, 0px"
+                loading="lazy" loadingPlaceholder="none" className={styles.ticketBotanical} />}
+            </div>
+          </Link>
+          <div className={styles.classicCopy} key={`copy-${product.heroEntryId}`}>
           <p className={styles.introEyebrow}>{product.hero?.eyebrow || "NATUREMIST · AYURVEDIC BOTANICALS"}</p>
           <h2 id="previous-hero-title">
             <span className={styles.headlineLine}><span className={styles.headlineText}>{firstLine}</span></span>
@@ -385,6 +590,7 @@ export function PreviousProductHero({ products, settings }: { products: Product[
           </h2>
           <p className={styles.tagline}><em className={styles.headlineText}>{tagline}</em></p>
           {description && <p className={styles.description}>{description}</p>}
+          </div>
         </div>
         <div className={styles.scene} data-transition={animation}>
           <div className={styles.orbit} aria-hidden="true" />
@@ -402,10 +608,10 @@ export function PreviousProductHero({ products, settings }: { products: Product[
             }}
           >
             <div className={styles.posterMotion}>
-              {mediaLayers.map((slide) => <div key={slide.heroEntryId} className={styles.mediaLayer}
+              {!phoneMode && mediaLayers.map((slide) => <div key={slide.heroEntryId} className={styles.mediaLayer}
                 data-layer={activeTransition ? slide.heroEntryId === product.heroEntryId ? "incoming" : "outgoing" : "current"}
                 data-active={transitionReady} data-transition={animation} aria-hidden={slide.heroEntryId !== product.heroEntryId ? true : undefined}>
-              <Image ref={(node) => { if (node) posterImages.current.set(slide.heroEntryId, node); else posterImages.current.delete(slide.heroEntryId); }}
+                <Image data-poster-id={slide.heroEntryId}
                 src={slide.heroPoster.url} alt={slide.heroEntryId === product.heroEntryId ? slide.heroPoster.altText || `${slide.name} botanical ritual` : ""} fill
                 sizes="(max-width: 900px) 46vw, (max-width: 1100px) 34vw, 38vw"
                 preload={index === 0 && revision === 0}
@@ -455,10 +661,10 @@ export function PreviousProductHero({ products, settings }: { products: Product[
             <a className={styles.scrollLink} href="#featured-ritual" aria-label={`Explore ${product.name}`}><span aria-hidden="true">↓</span></a>
           </div>
         </div>
-        <div className={styles.purchase} key={`purchase-${product.heroEntryId}`} data-transition={animation}>
+        <div className={styles.purchase} key={`purchase-${product.heroEntryId}`} data-transition={animation} data-phone-step="bag">
           <HeroPurchase slug={product.slug} name={product.name} pricePaise={product.pricePaise}
-            compareAtPricePaise={product.compareAtPricePaise}
-            size={product.size} currencyCode={product.currencyCode} cursorMotion={posterCursor && moving} />
+            compareAtPricePaise={product.compareAtPricePaise} size={product.size}
+            currencyCode={product.currencyCode} cursorMotion={posterCursor && moving} presentation="responsive" />
         </div>
         <aside className={styles.featured} id="featured-ritual" aria-labelledby="featured-ritual-heading">
           <div className={styles.featuredHeader} aria-label="Hero slideshow controls">
@@ -469,6 +675,10 @@ export function PreviousProductHero({ products, settings }: { products: Product[
           <div
             ref={modelContainerRef}
             className={styles.model}
+            data-phone-step="jar"
+            data-phone-mode={phoneMode}
+            data-requesting={phoneMode && requested !== null}
+            data-product={product.heroEntryId}
             data-transition={animation}
             onPointerEnter={(event) => { if (event.pointerType === "mouse") setModelHovered(true); }}
             onPointerLeave={() => setModelHovered(false)}
@@ -476,35 +686,58 @@ export function PreviousProductHero({ products, settings }: { products: Product[
             onMouseDown={start3DInteraction}
             onTouchStart={start3DInteraction}
           >
-            <ProductModel model={{ ...product.heroModel, altText: product.heroModel.altText || `${product.name} in 3D` }}
-              settings={settings} presentation="showcase" paused={paused || !inView} cameraDistancePercent={95} eager
+            <ProductModel model={{ ...heroModel, altText: heroModel.altText || `${product.name} in 3D` }}
+              settings={settings} presentation="showcase" paused={paused || !inView}
+              cameraDistancePercent={phoneMode ? 80 : 95} shadowIntensity={phoneMode ? 0 : undefined} eager
               // On phones the short opening story puts this model near the
               // viewport immediately. Wait for the reveal before decoding its
               // large textures so jar swiping keeps the main thread available.
               enabled={!compactViewport || (inView && pageVisible)}
               preload={(compactViewport ? inView : nearHero) && pageVisible}
-              poster={product.featuredImage || product.heroPoster}
+              poster={phoneMode && botanical ? {
+                ...product.heroPoster,
+                url: phonePosterUrl(product),
+                altText: `${ticketName} product jar with its original label`,
+              } : phoneMode ? product.heroPoster : product.featuredImage || product.heroPoster}
               onLoadingChange={handleModelLoading} />
           </div>
           <div className={styles.productDetails} key={`details-${product.heroEntryId}`} data-transition={animation}>
             <p className={styles.eyebrow}>{product.hero?.eyebrow || "Botanical care"}</p>
             <h3 className={styles.productName}><Link href={`/shop/${product.slug}`} onClick={() => { if (product.id) track("select_item", { item_id: product.id }); }}>{product.name}</Link></h3>
             <div className={styles.disclosures}>
-              {(description || product.benefits.length > 0) && <details name="hero-product-details">
-                <summary>Why you’ll love it <span className={styles.accordionIcon} aria-hidden="true" /></summary>
+              {(description || product.benefits.length > 0) && <details name="hero-product-details" data-phone-step="benefits">
+                <summary>
+                  <svg className={styles.detailIcon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M5.4 18.4C.5 3.4 17.9 6 22 1.7c-.9 6.6-1.6 20.1-16.6 16.7ZM1.5 22.4C7 15 12 12 17 8.2M8.3 15l-.2-3.3M10.6 13.4l3.1.2"/>
+                  </svg>
+                  <span className={styles.detailTitle}>Why you’ll love it</span>
+                  <span className={styles.accordionIcon} aria-hidden="true" />
+                </summary>
                 <div className={styles.disclosureBody}>
                   {description && <p>{description}</p>}
                   {product.benefits.length > 0 && <ul>{product.benefits.map((benefit) => <li key={benefit}>{benefit}</li>)}</ul>}
                 </div>
               </details>}
-              {product.howTo.length > 0 && <details name="hero-product-details">
-                <summary>How to prepare <span className={styles.accordionIcon} aria-hidden="true" /></summary>
+              {product.howTo.length > 0 && <details name="hero-product-details" data-phone-step="preparation">
+                <summary>
+                  <svg className={styles.detailIcon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M1.5 10.5h21c-.5 4.7-2.9 7.4-6.2 8.8l1.7 2.5H6l1.7-2.5C4 17.8 2 15 1.5 10.5ZM2 10.5C2 9 8 9 13 9m6-.1c1.8.1 3 .5 3.4 1.2M12 10.5 19.4 2a1.8 1.8 0 0 1 2.7 2.4l-6.6 6.1M4.7 14.5l1.2 1.8"/>
+                  </svg>
+                  <span className={styles.detailTitle}>How to prepare</span>
+                  <span className={styles.accordionIcon} aria-hidden="true" />
+                </summary>
                 <div className={styles.disclosureBody}>
                   <ol>{product.howTo.map((step) => <li key={step}>{step}</li>)}</ol>
                 </div>
               </details>}
-              {(product.ingredient || product.formulation) && <details name="hero-product-details" open={!compactViewport}>
-                <summary>Ingredient clarity <span className={styles.accordionIcon} aria-hidden="true" /></summary>
+              {(product.ingredient || product.formulation) && <details name="hero-product-details" data-phone-step="ingredients" open={!compactViewport}>
+                <summary>
+                  <svg className={styles.detailIcon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M3 23C9 13 14 9 19 4M15 8c.3-4.9 4-6 8-7-1.4 4.8-4.4 6.6-8 7ZM11 12C6.7 9 9 5 10.1 3.2c2.1 3 2.7 5.2.9 8.8Zm-5 6.2C1 16 .8 13 1.6 10c3.1 2.1 4.6 3.1 4.4 8.2Zm1.8-.2c4.6-2.1 7.5.2 9.7 2.2-4.6 1.2-7.4.8-9.7-2.2Zm5-5.5c2-3.8 6.4-3.2 9.5-2.6-2.8 3-6 4-9.5 2.6Z"/>
+                  </svg>
+                  <span className={styles.detailTitle}>Ingredient clarity</span>
+                  <span className={styles.accordionIcon} aria-hidden="true" />
+                </summary>
                 <div className={styles.disclosureBody}>
                   {product.ingredient && <p>{product.ingredient}</p>}
                   {product.formulation && <p className={styles.formulation}><span>Formulation: </span>{product.formulation}</p>}
@@ -513,7 +746,73 @@ export function PreviousProductHero({ products, settings }: { products: Product[
             </div>
           </div>
           {slides.length > 1 && (
-            <div className={styles.navigation} aria-label="Choose or pause a featured product">
+            <div className={styles.navigation} data-phone-step="stamps" aria-label="Choose or pause a featured product">
+              <div
+                className={styles.stampSelector}
+                aria-label="Choose a botanical ritual"
+                onKeyDown={(event) => {
+                  if (phoneSlides.length < 2) return;
+                  if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+                    event.preventDefault();
+                    const direction = event.key === "ArrowRight" ? 1 : -1;
+                    goToPhoneStamp(nextHeroIndex(phoneIndex, phoneSlides.length, direction), direction);
+                  }
+                }}
+              >
+                <button type="button" className={styles.stampArrow} disabled={phoneSlides.length < 2}
+                  onClick={() => goToPhoneStamp(nextHeroIndex(phoneIndex, phoneSlides.length, -1), -1)}
+                  aria-label="Previous botanical">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15.5 4-8 8 8 8" /></svg>
+                </button>
+                <div ref={stampsTrackRef} className={styles.stampsTrack} role="group" aria-label="Botanical product stamps"
+                  onTouchStart={({ currentTarget, touches }) => {
+                    // Narrow phones use native scrolling to reach offscreen stamps.
+                    swipeOrigin.current = touches.length === 1 && currentTarget.scrollWidth <= currentTarget.clientWidth
+                      ? { x: touches[0].clientX, y: touches[0].clientY } : null;
+                  }}
+                  onTouchCancel={() => { swipeOrigin.current = null; }}
+                  onTouchEnd={({ changedTouches }) => {
+                    const start = swipeOrigin.current;
+                    swipeOrigin.current = null;
+                    if (!start) return;
+                    const dx = changedTouches[0].clientX - start.x;
+                    const dy = changedTouches[0].clientY - start.y;
+                    if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+                      const direction = dx < 0 ? 1 : -1;
+                      goToPhoneStamp(nextHeroIndex(phoneIndex, phoneSlides.length, direction), direction);
+                    }
+                  }}>
+                  {phoneSlides.map((slide, stampIndex) => {
+                    const profile = getBotanicalProfile(slide);
+                    if (!profile) return null;
+                    return <button key={slide.heroEntryId} type="button" className={styles.stampCard}
+                      data-stamp-id={slide.heroEntryId} data-botanical={profile.image} aria-pressed={slide.heroEntryId === product.heroEntryId}
+                      style={{ "--stamp-delay": `${stampIndex * 38}ms` } as CSSProperties}
+                      aria-label={`Show ${botanicalName(slide)}`} onClick={() => goToPhoneStamp(stampIndex)}>
+                      <span className={styles.stampSheen} aria-hidden="true" />
+                      <span className={styles.stampArtwork}>
+                        <Image src={`/images/specimen-collection/${profile.image}.webp`} alt="" fill
+                          sizes="(max-width: 599px) 20vw, 0px" quality={84} loading="lazy"
+                          loadingPlaceholder="none" className={styles.stampBotanical} />
+                      </span>
+                      <span className={styles.stampName}>{profile.name}</span>
+                      <span className={styles.stampDot} aria-hidden="true" />
+                    </button>;
+                  })}
+                </div>
+                <button type="button" className={styles.stampArrow} disabled={phoneSlides.length < 2}
+                  onClick={() => goToPhoneStamp(nextHeroIndex(phoneIndex, phoneSlides.length), 1)}
+                  aria-label="Next botanical">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m8.5 4 8 8-8 8" /></svg>
+                </button>
+              </div>
+              <p className={styles.stampCounter} aria-live="polite" aria-atomic="true">
+                <span className={styles.stampCounterRule} aria-hidden="true" />
+                <span className={styles.stampCounterValue} key={phoneIndex}>
+                  {String(phoneIndex + 1).padStart(2, "0")} / {String(phoneSlides.length).padStart(2, "0")}
+                </span>
+                <span className={styles.stampCounterRule} aria-hidden="true" />
+              </p>
               <div className={styles.dots} role="group" aria-label="Choose a featured product">
                 {slides.map((slide, slideIndex) => (
                   <button key={slide.heroEntryId} type="button" aria-label={`Show ${slide.name}`} aria-pressed={index === slideIndex} onClick={() => goTo(slideIndex)}>
@@ -531,14 +830,14 @@ export function PreviousProductHero({ products, settings }: { products: Product[
           )}
         </aside>
       </div>
-      {upcoming && upcomingIndex !== index && (requested !== null || (posterReady && inView && pageVisible)) && (
+      {upcoming && upcomingPoster && upcomingIndex !== index && (requested !== null || (posterReady && inView && pageVisible)) && (
         <div className={styles.preload} aria-hidden="true">
-          <Image src={upcoming.heroPoster.url} fallbackSrc={upcoming.featuredImage?.url} alt="" fill
-            sizes="(max-width: 900px) 46vw, (max-width: 1100px) 34vw, 38vw" loading="eager" fetchPriority="low"
-            onLoad={() => markReady(upcoming.heroPoster.url)} />
-          <Image src={upcoming.heroBackground.url} alt="" fill sizes="(max-width: 900px) 300vh, 100vw" loading="eager" fetchPriority="low"
-            onLoad={() => markReady(upcoming.heroBackground.url)} />
-          {upcoming.featuredImage?.url && upcoming.featuredImage.url !== upcoming.heroPoster.url && (
+          <Image data-poster-id={upcoming.heroEntryId} src={upcomingPoster} fallbackSrc={upcoming.featuredImage?.url} alt="" fill
+            sizes={phoneMode ? "94vw" : "(max-width: 900px) 46vw, (max-width: 1100px) 34vw, 38vw"} loading="eager" fetchPriority={phoneMode ? "high" : "low"}
+            onLoad={() => markReady(upcomingPoster)} />
+          {!phoneMode && <Image src={upcoming.heroBackground.url} alt="" fill sizes="(max-width: 900px) 300vh, 100vw" loading="eager" fetchPriority="low"
+            onLoad={() => markReady(upcoming.heroBackground.url)} />}
+          {!phoneMode && upcoming.featuredImage?.url && upcoming.featuredImage.url !== upcoming.heroPoster.url && (
             <Image src={upcoming.featuredImage.url} alt="" fill sizes="(max-width: 600px) 94vw, (max-width: 640px) 560px, (max-width: 800px) calc(55vw - 29px), (max-width: 900px) 412px, 32vw" loading="eager" fetchPriority="low" />
           )}
         </div>

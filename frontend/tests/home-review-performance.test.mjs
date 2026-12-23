@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildSync } from "esbuild";
+import { build } from "esbuild";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
@@ -8,15 +8,26 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 const require = createRequire(import.meta.url);
-const bundle = buildSync({
+const cssModulePlugin = {
+  name: "css-module-stub",
+  setup(build) {
+    build.onResolve({ filter: /\.module\.css$/ }, (args) => ({ path: args.path, namespace: "css-stub" }));
+    build.onLoad({ filter: /.*/, namespace: "css-stub" }, () => ({
+      contents: "export default new Proxy({}, { get: (_, key) => String(key) });",
+      loader: "js",
+    }));
+  },
+};
+const bundle = (await build({
   stdin: {
     contents: 'export { VideoReviewsSection } from "./src/widgets/home/video-reviews-section"; export { VideoReviewModal } from "./src/features/reviews/video-review-modal";',
     resolveDir: fileURLToPath(new URL("../", import.meta.url)),
   },
   tsconfig: fileURLToPath(new URL("../tsconfig.json", import.meta.url)),
   bundle: true, platform: "node", format: "cjs", write: false,
+  plugins: [cssModulePlugin],
   external: ["react", "react/jsx-runtime", "next/image", "next/link", "@/features/store/store-provider", "@/features/reviews/review-card"],
-}).outputFiles[0].text;
+})).outputFiles[0].text;
 
 const videos = Array.from({ length: 6 }, (_, index) => ({
   id: `video-${index}`, creator: `Customer ${index}`, title: `Story ${index}`,
@@ -41,8 +52,14 @@ function events(extra = {}) {
 function fixture({ hooks = false, reduced = false } = {}) {
   const effects = [], refs = [], stateChanges = [], observers = [], frames = new Map();
   let frameId = 0;
+  let scrollTarget = null;
   const document = events({ hidden: false, body: { style: { overflow: "" } }, activeElement: null });
-  const window = events({ matchMedia: () => ({ matches: reduced }) });
+  const window = events({
+    innerHeight: 800,
+    scrollY: 0,
+    scrollTo: (opts) => { scrollTarget = opts; },
+    matchMedia: () => ({ matches: reduced }),
+  });
   const react = hooks ? {
     ...React,
     useRef(initial) { const ref = { current: initial }; refs.push(ref); return ref; },
@@ -82,6 +99,7 @@ function fixture({ hooks = false, reduced = false } = {}) {
   vm.runInContext(bundle, context);
   return {
     ...context.module.exports, effects, refs, stateChanges, observers, frames, document, window,
+    getScrollTarget: () => scrollTarget,
     flush() { const pending = [...frames.values()]; frames.clear(); pending.forEach((callback) => callback()); },
   };
 }
@@ -96,49 +114,50 @@ test("six home stories render posters without loading any video or iframe", () =
   const { VideoReviewsSection } = fixture();
   const html = renderToStaticMarkup(React.createElement(VideoReviewsSection));
   assert.equal((html.match(/aria-label="Play Story/g) || []).length, 6);
-  assert.equal((html.match(/<img /g) || []).length, 6);
+  assert.equal((html.match(/src="\/poster-\d\.jpg"/g) || []).length, 6);
   assert.doesNotMatch(html, /<video|<iframe|story-\d\.mp4|preload="auto"/);
 });
 
-test("scroll and resize bursts share one frame and unchanged boundaries do not redraw", () => {
+test("scroll progresses through all stories and cleans up listeners", () => {
   const env = fixture({ hooks: true });
   const tree = env.VideoReviewsSection();
-  const carousel = nodes(tree).find((node) => node.props?.id === "home-video-stories");
-  const element = events({ scrollWidth: 1800, clientWidth: 900, scrollLeft: 0, style: {} });
-  carousel.props.ref.current = element;
+  const scrollContainer = nodes(tree).find((node) => node.props?.className === "reelScroll");
+  let top = 0;
+  scrollContainer.props.ref.current = {
+    offsetHeight: 2800,
+    getBoundingClientRect: () => ({ top }),
+  };
   const cleanup = env.effects.map((effect) => effect()).filter(Boolean);
+  assert.equal(env.stateChanges.every((change) => typeof change !== "number"), true, "initial scroll position stays at 0");
+  top = -1000;
+  env.window.emit("scroll");
   assert.equal(env.frames.size, 1);
   env.flush();
-  assert.equal(env.stateChanges.length, 1);
-  for (let i = 0; i < 100; i++) { element.emit("scroll"); env.observers[0].callback(); }
-  assert.equal(env.frames.size, 1);
+  assert.equal(env.stateChanges.at(-1), 2.5, "halfway scroll reaches story index 2.5");
+  top = -2000;
+  env.window.emit("scroll");
   env.flush();
-  assert.equal(env.stateChanges.length, 1, "idle bounds must retain the existing state object");
-  element.scrollLeft = 400; element.emit("scroll"); env.flush();
-  assert.equal(env.stateChanges.length, 2);
-  element.scrollLeft = 450; element.emit("scroll"); env.flush();
-  assert.equal(env.stateChanges.length, 2, "scrolling within the same bounds must not redraw cards");
-  carousel.props.onMouseDown({ button: 0, clientX: 200 });
-  assert.equal(element.style.scrollSnapType, "none");
-  env.window.emit("blur");
-  assert.equal(element.style.scrollSnapType, "");
-  element.emit("scroll");
+  assert.equal(env.stateChanges.at(-1), 5, "end scroll reaches the final story");
   cleanup.forEach((dispose) => dispose());
   assert.equal(env.frames.size, 0);
-  assert.equal(element.listeners.get("scroll").size, 0);
-  assert.ok(env.observers.every((observer) => observer.disconnected));
+  assert.equal(env.window.listeners.get("scroll")?.size || 0, 0);
 });
 
-test("carousel arrows respect reduced motion and a story opens only on click", () => {
+test("arrow controls respect reduced motion and active story opens modal on click", () => {
   const env = fixture({ hooks: true, reduced: true });
   const tree = env.VideoReviewsSection();
   const elements = nodes(tree);
-  const carousel = elements.find((node) => node.props?.id === "home-video-stories");
-  let movement;
-  carousel.props.ref.current = { clientWidth: 900, scrollBy: (options) => { movement = options; } };
-  elements.find((node) => node.props?.controls === "home-video-stories").props.onNext();
-  assert.equal(movement.behavior, "instant");
-  elements.find((node) => node.props?.video === videos[0]).props.onOpen();
+  const scrollContainer = elements.find((node) => node.props?.className === "reelScroll");
+  scrollContainer.props.ref.current = {
+    offsetHeight: 2800,
+    getBoundingClientRect: () => ({ top: 0 }),
+  };
+  const nextButton = elements.find((node) => node.props?.["aria-label"] === "Next story");
+  nextButton.props.onClick();
+  assert.equal(env.getScrollTarget().behavior, "instant");
+  assert.equal(env.getScrollTarget().top, 400);
+  const playButton = elements.find((node) => node.props?.["aria-label"] === "Play Story 0 by Customer 0");
+  playButton.props.onClick();
   assert.equal(env.stateChanges.at(-1), videos[0]);
 });
 

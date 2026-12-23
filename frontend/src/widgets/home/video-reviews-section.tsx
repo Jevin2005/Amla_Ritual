@@ -11,58 +11,62 @@ import {
 import { ReviewCard } from "@/features/reviews/review-card";
 import { VideoReviewModal } from "@/features/reviews/video-review-modal";
 import { useStore } from "@/features/store/store-provider";
+import styles from "./video-reviews-section.module.css";
 
-function CarouselControls({
-  name,
-  controls,
-  canPrevious,
-  canNext,
-  onPrevious,
-  onNext,
-}: {
-  name: string;
-  controls: string;
-  canPrevious: boolean;
-  canNext: boolean;
-  onPrevious: () => void;
-  onNext: () => void;
-}) {
-  return (
-    <div
-      className="flex items-center gap-2"
-      role="group"
-      aria-label={`${name} carousel controls`}
-    >
-      <button
-        type="button"
-        onClick={onPrevious}
-        disabled={!canPrevious}
-        aria-controls={controls}
-        className="grid size-10 place-items-center rounded-full border border-[var(--line)] bg-white text-[var(--forest)] shadow-md transition-[transform,background-color,opacity,box-shadow] hover:-translate-y-0.5 hover:bg-[var(--sand)] hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--forest)] disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:translate-y-0 disabled:shadow-none"
-        aria-label={`Scroll ${name} left`}
-      >
-        <span aria-hidden="true" className="text-base font-bold">&#8592;</span>
-      </button>
-      <button
-        type="button"
-        onClick={onNext}
-        disabled={!canNext}
-        aria-controls={controls}
-        className="grid size-10 place-items-center rounded-full bg-[var(--forest)] text-white shadow-md transition-[transform,background-color,opacity,box-shadow] hover:-translate-y-0.5 hover:bg-[var(--forest-dark)] hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--forest)] disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:translate-y-0 disabled:shadow-none"
-        aria-label={`Scroll ${name} right`}
-      >
-        <span aria-hidden="true" className="text-base font-bold">&#8594;</span>
-      </button>
-    </div>
-  );
+type ReelItem =
+  | { kind: "video"; id: string; video: VideoReview }
+  | {
+      kind: "spotlight";
+      id: string;
+      slug: string;
+      name: string;
+      image: string;
+      alt: string;
+      tag: string;
+    };
+
+function selectBestHomeVideos(
+  videos: readonly VideoReview[],
+  limit = 12,
+): VideoReview[] {
+  const sorted = [...videos].sort((a, b) => {
+    if (a.featuredOnHome && !b.featuredOnHome) return -1;
+    if (!a.featuredOnHome && b.featuredOnHome) return 1;
+    return 0;
+  });
+
+  return sorted.filter((v) => v.featuredOnHome !== false).slice(0, limit);
 }
 
-function useCarousel(ref: React.RefObject<HTMLDivElement | null>, itemCount: number) {
-  const isDragging = useRef(false);
-  const startX = useRef(0);
-  const scrollLeft = useRef(0);
-  const hasMoved = useRef(false);
+function clamp(value: number, min: number, max: number) {
+  return Math.max(min, Math.min(max, value));
+}
 
+function cardTransform(offset: number) {
+  const abs = Math.abs(offset);
+  const sign = offset === 0 ? 0 : offset > 0 ? 1 : -1;
+  const clamped = Math.min(abs, 3);
+  // Dual-axis 3D perspective coverflow: cards flow BOTH top-to-bottom and left-to-right.
+  const translateX = sign * (abs <= 1 ? abs * 52 : 52 + (clamped - 1) * 34);
+  const translateY = sign * (abs <= 1 ? abs * 28 : 28 + (clamped - 1) * 18);
+  const translateZ = -clamped * 105;
+  const rotateY = -sign * Math.min(30, abs * 20);
+  const rotateX = -sign * Math.min(18, abs * 12);
+  const scale = Math.max(0.68, 1 - clamped * 0.14);
+  const opacity = abs > 2.45 ? 0 : Math.max(0.3, 1 - clamped * 0.31);
+  const blur = abs < 0.2 ? 0 : Math.min(3, (abs - 0.15) * 1.3);
+  const zIndex = Math.round(40 - abs * 10);
+
+  return {
+    transform: `translate3d(${translateX.toFixed(2)}%, ${translateY.toFixed(2)}%, ${translateZ.toFixed(1)}px) rotateY(${rotateY.toFixed(2)}deg) rotateX(${rotateX.toFixed(2)}deg) scale(${scale.toFixed(3)})`,
+    opacity: Number(opacity.toFixed(3)),
+    filter: blur > 0.05 ? `blur(${blur.toFixed(2)}px)` : "none",
+    zIndex,
+    pointerEvents: (abs <= 1.85 ? "auto" : "none") as "auto" | "none",
+  };
+}
+
+function useReviewCarousel(ref: React.RefObject<HTMLDivElement | null>, itemCount: number) {
   const [state, setState] = useState({
     hasOverflow: false,
     canPrevious: false,
@@ -78,213 +82,101 @@ function useCarousel(ref: React.RefObject<HTMLDivElement | null>, itemCount: num
       canPrevious: element.scrollLeft > 4,
       canNext: element.scrollLeft < maximum - 4,
     };
-    setState((previous) =>
-      previous.hasOverflow === next.hasOverflow &&
-      previous.canPrevious === next.canPrevious &&
-      previous.canNext === next.canNext ? previous : next,
+    setState((prev) =>
+      prev.hasOverflow === next.hasOverflow &&
+      prev.canPrevious === next.canPrevious &&
+      prev.canNext === next.canNext
+        ? prev
+        : next,
     );
   }, [ref]);
 
   useEffect(() => {
     const element = ref.current;
     if (!element) return;
-
     let frame = 0;
-    const scheduleUpdate = () => {
-      if (frame) return;
-      frame = requestAnimationFrame(() => {
-        frame = 0;
-        update();
-      });
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(() => { frame = 0; update(); });
     };
-    scheduleUpdate();
-    element.addEventListener("scroll", scheduleUpdate, { passive: true });
-    const observer =
-      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(scheduleUpdate);
+    schedule();
+    element.addEventListener("scroll", schedule, { passive: true });
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(schedule);
     observer?.observe(element);
-
-    // Global release listener: guarantees dragging stops the instant mouse is released anywhere
-    const handleGlobalMouseUp = () => {
-      if (isDragging.current) {
-        isDragging.current = false;
-        if (element) {
-          element.style.scrollBehavior = "";
-          element.style.scrollSnapType = "";
-        }
-      }
-    };
-
-    window.addEventListener("mouseup", handleGlobalMouseUp);
-    window.addEventListener("blur", handleGlobalMouseUp);
-
     return () => {
       cancelAnimationFrame(frame);
-      handleGlobalMouseUp();
-      element.removeEventListener("scroll", scheduleUpdate);
+      element.removeEventListener("scroll", schedule);
       observer?.disconnect();
-      window.removeEventListener("mouseup", handleGlobalMouseUp);
-      window.removeEventListener("blur", handleGlobalMouseUp);
     };
-  }, [ref, update, itemCount]);
+  }, [itemCount, ref, update]);
 
-  const move = useCallback((direction: -1 | 1) => {
+  const move = useCallback((direction: 1 | -1) => {
     const element = ref.current;
     if (!element) return;
-    const scrollAmount = Math.max(300, element.clientWidth * 0.75);
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     element.scrollBy({
-      left: direction * scrollAmount,
-      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+      left: direction * Math.max(300, element.clientWidth * 0.8),
+      behavior: reduced ? "instant" : "smooth",
     });
   }, [ref]);
 
-  // Mouse drag-to-scroll support
-  const handleMouseDown = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
-    // Only drag on primary left-click
-    if (e.button !== 0) return;
-    const element = ref.current;
-    if (!element) return;
-    isDragging.current = true;
-    hasMoved.current = false;
-    startX.current = e.clientX;
-    scrollLeft.current = element.scrollLeft;
-    element.style.scrollBehavior = "auto";
-    element.style.scrollSnapType = "none";
-  }, [ref]);
-
-  const handleMouseMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
-    if (!isDragging.current) return;
-    const element = ref.current;
-    if (!element) return;
-    e.preventDefault();
-    const x = e.clientX;
-    const walk = (x - startX.current) * 1.3;
-    if (Math.abs(walk) > 4) {
-      hasMoved.current = true;
-    }
-    element.scrollLeft = scrollLeft.current - walk;
-  }, [ref]);
-
-  const handleMouseUp = useCallback(() => {
-    if (!isDragging.current) return;
-    isDragging.current = false;
-    const element = ref.current;
-    if (element) {
-      element.style.scrollBehavior = "";
-      element.style.scrollSnapType = "";
-    }
-  }, [ref]);
-
-  // Prevent accidental clicks when dragging to scroll
-  const handleClickCapture = useCallback((e: React.MouseEvent) => {
-    if (hasMoved.current) {
-      e.preventDefault();
-      e.stopPropagation();
-      hasMoved.current = false;
-    }
-  }, []);
-
-  return {
-    state,
-    move,
-    handleMouseDown,
-    handleMouseMove,
-    handleMouseUp,
-    handleClickCapture,
-  };
+  return { state, move };
 }
 
-function VideoStoryCard({
-  video,
-  onOpen,
+function WingReviewCard({
+  review,
+  fallbackLabel,
 }: {
-  video: VideoReview;
-  onOpen: () => void;
+  review: CustomerReview;
+  fallbackLabel: string;
 }) {
-  const media = getPlayableVideoMedia(video);
-  const isDirectVideo = media?.kind === "video";
-
+  const stars = "★".repeat(Math.max(1, Math.min(5, Math.round(review.rating || 5))));
   return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className="group relative aspect-[3/4.2] w-[270px] min-w-[250px] shrink-0 snap-start overflow-hidden rounded-2xl border border-black/5 bg-[#0b2117] text-left shadow-[0_8px_24px_rgba(21,59,45,0.08)] transition-colors hover:border-[var(--botanical)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--forest)] max-[680px]:w-[78vw] max-[680px]:min-w-[240px] max-[680px]:max-w-[280px]"
-      aria-label={`${isDirectVideo ? "Play" : "Open"} ${video.title} by ${video.creator}`}
-    >
-      <div className="relative size-full overflow-hidden">
-        {/* Poster image */}
-        <Image
-          src={video.image}
-          alt=""
-          fill
-          sizes="(max-width: 680px) 78vw, 270px"
-          className="object-cover object-center"
-          draggable={false}
-        />
-
-        {/* Mount media only in the dialog after Play, never while scrolling. */}
-
-        <span className="absolute inset-0 bg-gradient-to-t from-[#0b2117]/95 via-black/10 to-black/20 pointer-events-none" />
-
-        {/* Play Icon Badge */}
-        <span className="absolute inset-0 grid place-items-center pointer-events-none">
-          <span
-            className="grid size-14 place-items-center rounded-full border border-white/80 bg-black/50 text-white transition-colors group-hover:border-transparent group-hover:bg-[var(--botanical)] group-hover:text-[var(--forest-dark)]"
-          >
-            <span className="ml-1 text-xl" aria-hidden="true">
-              ▶
-            </span>
-          </span>
+    <article key={review.id} className={styles.sideReviewCard}>
+      <div className={styles.sideReviewTop}>
+        <span className={styles.sideStars} aria-label={`${review.rating || 5} out of 5 stars`}>
+          {stars}
         </span>
-
-        {/* Story details */}
-        <span className="absolute bottom-0 left-0 right-0 block p-4 text-white z-10 pointer-events-none">
-          <span className="flex items-center justify-between gap-2 text-[0.68rem] font-bold uppercase tracking-[0.1em] text-[#dce8b6]">
-            <span>{video.creator}</span>
-            <span className="rounded-full bg-black/70 px-2.5 py-0.5 text-[0.64rem]">
-              {video.duration}
-            </span>
-          </span>
-          <strong className="mt-1.5 block [font-family:var(--font-display)] text-[1.12rem] font-normal leading-[1.25] line-clamp-2">
-            {video.title}
-          </strong>
-          <span className="mt-2 block text-[0.68rem] font-bold uppercase tracking-[0.12em] text-[var(--botanical)]">
-            {video.productTag}
-          </span>
+        <span className={styles.sideBadge}>
+          {review.verified ? "Verified" : "Customer"}
         </span>
       </div>
-    </button>
+      <p className={styles.sideQuote}>&ldquo;{review.quote}&rdquo;</p>
+      <div className={styles.sideAuthorRow}>
+        <span className={styles.sideAuthor}>{review.author}</span>
+        <span className={styles.sideProduct}>{review.productName || fallbackLabel}</span>
+      </div>
+    </article>
   );
 }
 
-function selectBestHomeVideos(
-  videos: readonly VideoReview[],
-  limit = 6,
-): VideoReview[] {
-  const sorted = [...videos].sort((a, b) => {
-    if (a.featuredOnHome && !b.featuredOnHome) return -1;
-    if (!a.featuredOnHome && b.featuredOnHome) return 1;
-    return 0;
-  });
-
-  return sorted.filter((v) => v.featuredOnHome !== false).slice(0, limit);
-}
-
 export function VideoReviewsSection({ featuredReviews = [] }: { featuredReviews?: CustomerReview[] } = {}) {
-  const videoRef = useRef<HTMLDivElement>(null);
+  const reelRef = useRef<HTMLDivElement>(null);
   const reviewRef = useRef<HTMLDivElement>(null);
   const [activeVideo, setActiveVideo] = useState<VideoReview | null>(null);
-  const { content } = useStore();
-
+  const [progress, setProgress] = useState(0);
+  const [reviewStep, setReviewStep] = useState<{ key: string; offset: number }>({ key: "", offset: 0 });
+  const [mounted, setMounted] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const { content, products } = useStore();
   const [localAllReviews, setLocalAllReviews] = useState<CustomerReview[]>([]);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => {
+      setMounted(true);
+      setReducedMotion(mq.matches);
+    };
+    sync();
+    mq.addEventListener?.("change", sync);
+    return () => mq.removeEventListener?.("change", sync);
+  }, []);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     try {
       const saved = JSON.parse(localStorage.getItem("naturemist_all_reviews") || "[]");
       if (Array.isArray(saved) && saved.length > 0) {
-        queueMicrotask(() => {
-          setLocalAllReviews(saved);
-        });
+        queueMicrotask(() => setLocalAllReviews(saved));
       }
     } catch {
       // ignore
@@ -318,120 +210,508 @@ export function VideoReviewsSection({ featuredReviews = [] }: { featuredReviews?
     return list;
   }, [content.videoReviews, mergedReviews]);
 
-  const videos = useMemo(() => selectBestHomeVideos(customerVideos, 6), [customerVideos]);
-  const reviews = useMemo(() => featuredReviews.filter((review) =>
-    review.verified && review.verificationSource === "judgeme" && review.featuredOnHome === true,
-  ).slice(0, 8), [featuredReviews]);
-  const videoCarousel = useCarousel(videoRef, videos.length);
-  const reviewCarousel = useCarousel(reviewRef, reviews.length);
+  const videos = useMemo(() => selectBestHomeVideos(customerVideos, 12), [customerVideos]);
+  const reviews = useMemo(
+    () => featuredReviews.filter((review) =>
+      review.verified && review.verificationSource === "judgeme" && review.featuredOnHome === true,
+    ).slice(0, 12),
+    [featuredReviews],
+  );
+
+  // Build the ordered vertical 3D reel: all real customer videos first,
+  // paired honestly with published botanical product guides if fewer than 5 videos exist.
+  const reelItems = useMemo<ReelItem[]>(() => {
+    const items: ReelItem[] = videos.map((video) => ({
+      kind: "video",
+      id: video.id,
+      video,
+    }));
+    if (items.length < 5) {
+      const usedSlugs = new Set(videos.map((v) => v.productSlug).filter(Boolean));
+      const fill = products
+        .filter((p) => p.slug && !usedSlugs.has(p.slug))
+        .slice(0, Math.max(0, 5 - items.length));
+      for (const product of fill) {
+        items.push({
+          kind: "spotlight",
+          id: `spotlight-${product.slug}`,
+          slug: product.slug,
+          name: product.name,
+          image: product.featuredImage?.url || "/images/product-placeholder.svg",
+          alt: product.featuredImage?.altText || product.name,
+          tag: "Botanical guide",
+        });
+      }
+    }
+    return items;
+  }, [videos, products]);
+
+  const totalItems = reelItems.length;
+  const activeIndex = totalItems > 0 ? clamp(Math.round(progress), 0, totalItems - 1) : 0;
+  const activeItem = reelItems[activeIndex];
+  const activeProductSlug = activeItem?.kind === "video" ? activeItem.video.productSlug : activeItem?.slug;
+  const activeProductLabel = activeItem?.kind === "video" ? activeItem.video.productTag : activeItem?.name || "Botanical";
+
+  // Match verified reviews strictly to the highlighted center product first,
+  // falling back honestly to all verified reviews when that herb has none yet.
+  const activeReviews = useMemo(() => {
+    const exact = activeProductSlug
+      ? reviews.filter((r) => r.productSlug === activeProductSlug)
+      : [];
+    return exact.length > 0 ? exact : reviews;
+  }, [activeProductSlug, reviews]);
+
+  const isExactMatch = Boolean(activeProductSlug && reviews.some((r) => r.productSlug === activeProductSlug));
+  const currentKey = activeProductSlug || String(activeIndex);
+  const safeOffset = reviewStep.key === currentKey && activeReviews.length > 0
+    ? ((reviewStep.offset % activeReviews.length) + activeReviews.length) % activeReviews.length
+    : 0;
+  const leftReview = activeReviews[safeOffset];
+  const rightReview = activeReviews.length > 1
+    ? activeReviews[(safeOffset + 1) % activeReviews.length]
+    : undefined;
+  const shiftReview = useCallback((delta: number) => {
+    if (activeReviews.length <= 1) return;
+    setReviewStep((prev) => {
+      const base = prev.key === currentKey ? prev.offset : 0;
+      return { key: currentKey, offset: (base + delta + activeReviews.length) % activeReviews.length };
+    });
+  }, [activeReviews.length, currentKey]);
+
+  const reviewCarousel = useReviewCarousel(reviewRef, reviews.length);
   const closeVideo = useCallback(() => setActiveVideo(null), []);
 
-  if (videos.length === 0 && reviews.length === 0) return null;
+  // Scroll-driven 1 -> last progression through the sticky 3D reel.
+  useEffect(() => {
+    const container = reelRef.current;
+    if (!container || totalItems <= 1) return;
+
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const rect = container.getBoundingClientRect();
+      const scrollable = Math.max(1, container.offsetHeight - window.innerHeight);
+      const scrolled = clamp(-rect.top, 0, scrollable);
+      const next = (scrolled / scrollable) * (totalItems - 1);
+      setProgress((prev) => (Math.abs(prev - next) < 0.002 ? prev : next));
+    };
+
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+
+    update();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    };
+  }, [totalItems]);
+
+  const scrollToIndex = useCallback((index: number) => {
+    const container = reelRef.current;
+    if (!container || totalItems <= 1) return;
+    const target = clamp(index, 0, totalItems - 1);
+    const rect = container.getBoundingClientRect();
+    const startY = rect.top + window.scrollY;
+    const scrollable = Math.max(0, container.offsetHeight - window.innerHeight);
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({
+      top: startY + (scrollable * target) / (totalItems - 1),
+      behavior: reduced ? "instant" : "smooth",
+    });
+  }, [totalItems]);
+
+  if (totalItems === 0 && reviews.length === 0) return null;
+
+  const trackHeight = totalItems > 1 ? `calc(100svh + ${(totalItems - 1) * 46}svh)` : "100svh";
+  const progressRatio = totalItems > 1 ? clamp(progress / (totalItems - 1), 0, 1) : 1;
 
   return (
     <section
-      className="relative mx-auto w-full max-w-[1440px] px-[clamp(24px,5vw,72px)] py-[clamp(65px,8vw,110px)] max-[680px]:px-4 max-[680px]:py-12"
+      className={styles.section}
       id="community-rituals"
       aria-labelledby="community-reviews-title"
     >
-      <div className="mx-auto mb-10 max-w-[720px] text-center max-[680px]:mb-7">
-        <p className="mb-3 text-[0.74rem] font-bold uppercase tracking-[0.2em] text-[var(--botanical)] max-[680px]:mb-1.5 max-[680px]:text-[0.66rem]">
-          A community in rhythm
-        </p>
-        <h2
-          id="community-reviews-title"
-          className="m-0 [font-family:var(--font-display)] text-[clamp(2.5rem,4.5vw,4.5rem)] font-normal leading-[0.98] tracking-[-0.04em] text-[var(--forest)] max-[680px]:text-[clamp(1.8rem,8vw,2.4rem)]"
+      {totalItems > 0 && (
+        <div
+          ref={reelRef}
+          className={styles.reelScroll}
+          style={{ height: trackHeight }}
         >
-          Customer rituals, honestly shared.
-        </h2>
-        <p className="mx-auto mb-0 mt-4 max-w-[600px] text-[0.92rem] leading-[1.7] text-[var(--muted)] max-[680px]:mt-2 max-[680px]:text-[0.82rem]">
-          Explore published video and written experiences, then open the exact botanical connected to each story.
-        </p>
-      </div>
-
-      {/* Video stories horizontal carousel */}
-      {videos.length > 0 && (
-        <div className="mb-14 max-[680px]:mb-10">
-          <div className="mb-5 flex items-end justify-between gap-4">
-            <div>
-              <p className="mb-1 text-[0.72rem] font-bold uppercase tracking-[0.16em] text-[var(--botanical)] max-[680px]:text-[0.66rem]">
-                Explore their method
-              </p>
-              <h3 className="m-0 [font-family:var(--font-display)] text-[1.5rem] font-normal text-[var(--forest)]">
-                Video stories
-              </h3>
-            </div>
-            <CarouselControls
-              name="video stories"
-              controls="home-video-stories"
-              canPrevious={videoCarousel.state.canPrevious}
-              canNext={videoCarousel.state.canNext}
-              onPrevious={() => videoCarousel.move(-1)}
-              onNext={() => videoCarousel.move(1)}
-            />
-          </div>
-
-          <div
-            id="home-video-stories"
-            ref={videoRef}
-            onMouseDown={videoCarousel.handleMouseDown}
-            onMouseMove={videoCarousel.handleMouseMove}
-            onMouseUp={videoCarousel.handleMouseUp}
-            onMouseLeave={videoCarousel.handleMouseUp}
-            onClickCapture={videoCarousel.handleClickCapture}
-            className="flex items-start gap-5 overflow-x-auto snap-x snap-proximity pb-4 pt-1 select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden max-[680px]:gap-3.5 cursor-grab active:cursor-grabbing"
-            role="region"
-            aria-label="Customer video stories carousel"
-          >
-            {videos.map((video) => (
-              <VideoStoryCard
-                key={video.id}
-                video={video}
-                onOpen={() => setActiveVideo(video)}
+          <div className={styles.reelSticky}>
+            <div className={styles.reelProgressTrack} aria-hidden="true">
+              <div
+                className={styles.reelProgressFill}
+                style={{ transform: `scaleX(${progressRatio.toFixed(4)})` }}
               />
-            ))}
+            </div>
+
+            <header className={styles.sectionHeader}>
+              <p className={styles.eyebrowRow}>
+                <span className={styles.eyebrowLine} aria-hidden="true" />
+                <span>A community in rhythm</span>
+                <span className={styles.eyebrowLine} aria-hidden="true" />
+              </p>
+              <h2 id="community-reviews-title" className={styles.heading}>
+                Customer rituals, <em>honestly shared.</em>
+              </h2>
+            </header>
+
+            {/* Watermarked real NatureMist botanical engravings */}
+            <div className={styles.bgEngravingLeft} aria-hidden="true">
+              <Image
+                src="/images/specimen-collection/phone-amla-engraving.svg"
+                alt=""
+                fill
+                sizes="260px"
+                className={styles.bgEngravingImg}
+              />
+            </div>
+            <div className={styles.bgEngravingRight} aria-hidden="true">
+              <Image
+                src="/images/specimen-collection/phone-hibiscus-engraving.svg"
+                alt=""
+                fill
+                sizes="260px"
+                className={styles.bgEngravingImg}
+              />
+            </div>
+            {/* Left Editorial Index Column */}
+            <aside className={styles.leftRail} aria-live="polite">
+              <div className={styles.leftTop}>
+                <span className={styles.railRule} aria-hidden="true" />
+                <ul className={styles.microList} aria-hidden="true">
+                  <li>Real</li>
+                  <li>Rituals</li>
+                  <li>Stories</li>
+                  <li>Shared</li>
+                </ul>
+              </div>
+
+              <div className={styles.counterBlock}>
+                <p className={styles.counterNumber}>
+                  {String(activeIndex + 1).padStart(2, "0")}
+                </p>
+                <span className={styles.counterRule} aria-hidden="true" />
+                <h3 className={styles.activeTitle}>
+                  {activeItem?.kind === "video"
+                    ? activeItem.video.title
+                    : activeItem?.name}
+                </h3>
+                <p className={styles.activeMeta}>
+                  {activeItem?.kind === "video"
+                    ? activeItem.video.productTag
+                    : "Botanical Guide"}
+                </p>
+                <p className={styles.activeSub}>
+                  {activeItem?.kind === "video"
+                    ? activeItem.video.creator
+                    : "From the cabinet"}
+                </p>
+              </div>
+
+              {leftReview && (
+                <div className={styles.sideReviewWrap}>
+                  <WingReviewCard review={leftReview} fallbackLabel={activeProductLabel} />
+                  {activeReviews.length > 1 && (
+                    <div className={styles.sideNavRow}>
+                      <button
+                        type="button"
+                        className={styles.sideNavBtn}
+                        onClick={() => shiftReview(-1)}
+                        aria-label={`Previous ${isExactMatch ? activeProductLabel : "customer"} review`}
+                      >
+                        &#8592;
+                      </button>
+                      <span className={styles.sideNavCount}>
+                        {safeOffset + 1} / {activeReviews.length}
+                      </span>
+                      <button
+                        type="button"
+                        className={styles.sideNavBtn}
+                        onClick={() => shiftReview(1)}
+                        aria-label={`Next ${isExactMatch ? activeProductLabel : "customer"} review`}
+                      >
+                        &#8594;
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {totalItems > 1 && (
+                <div className={styles.reelControls} role="group" aria-label="Video story controls">
+                  <button
+                    type="button"
+                    className={styles.reelBtn}
+                    disabled={activeIndex <= 0}
+                    onClick={() => scrollToIndex(activeIndex - 1)}
+                    aria-label="Previous story"
+                  >
+                    &#8592;
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.reelBtn}
+                    disabled={activeIndex >= totalItems - 1}
+                    onClick={() => scrollToIndex(activeIndex + 1)}
+                    aria-label="Next story"
+                  >
+                    &#8594;
+                  </button>
+                </div>
+              )}
+            </aside>
+
+            {/* Center 3D Vertical Stacked Film-Strip */}
+            <div
+              id="home-video-stories"
+              className={styles.stage}
+              role="region"
+              aria-label="Scrollable 3D customer video stories"
+            >
+              {reelItems.map((item, idx) => {
+                const offset = idx - progress;
+                const isActive = idx === activeIndex;
+                const style = cardTransform(offset);
+
+                if (item.kind === "video") {
+                  const media = getPlayableVideoMedia(item.video);
+                  const isDirectVideo = media?.kind === "video";
+                  return (
+                    <div
+                      key={item.id}
+                      className={styles.cardSlot}
+                      data-active={isActive}
+                      style={style}
+                    >
+                      <button
+                        type="button"
+                        className={styles.cardButton}
+                        aria-label={`${isDirectVideo ? "Play" : "Open"} ${item.video.title} by ${item.video.creator}`}
+                        onClick={() => {
+                          if (isActive) setActiveVideo(item.video);
+                          else scrollToIndex(idx);
+                        }}
+                      >
+                        <Image
+                          src={item.video.image}
+                          alt=""
+                          fill
+                          sizes="(max-width: 900px) 68vw, 300px"
+                          className={styles.cardImage}
+                          draggable={false}
+                        />
+                        {mounted && isActive && isDirectVideo && media && !reducedMotion && !activeVideo && (
+                          <video
+                            className={styles.cardVideo}
+                            src={media.url}
+                            poster={item.video.image}
+                            autoPlay
+                            muted
+                            loop
+                            playsInline
+                            preload="metadata"
+                            aria-hidden="true"
+                          />
+                        )}
+                        <span className={styles.cardScrim} aria-hidden="true" />
+                        <span className={styles.cardTopBadges}>
+                          <span className={styles.pill}>{item.video.productTag}</span>
+                          <span className={`${styles.pill} ${styles.duration}`}>
+                            {mounted && isActive && isDirectVideo && !reducedMotion && !activeVideo && (
+                              <span className={styles.liveDot} aria-hidden="true" />
+                            )}
+                            {item.video.duration}
+                          </span>
+                        </span>
+                        {isActive && !(mounted && isDirectVideo && !reducedMotion && !activeVideo) && (
+                          <span className={styles.playWrap}>
+                            <span className={styles.playCircle}>
+                              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                <path d="M6.5 4.8 19.5 12l-13 7.2V4.8Z" />
+                              </svg>
+                            </span>
+                          </span>
+                        )}
+                        <span className={styles.cardCaption}>
+                          <span className={styles.cardCreator}>{item.video.creator}</span>
+                          <strong className={styles.cardTitle}>{item.video.title}</strong>
+                          <span className={styles.cardAction}>
+                            {isDirectVideo ? "Watch story" : "Read story"} &#8594;
+                          </span>
+                        </span>
+                      </button>
+                    </div>
+                  );
+                }
+
+                return (
+                  <div
+                    key={item.id}
+                    className={styles.cardSlot}
+                    data-active={isActive}
+                    style={style}
+                  >
+                    {isActive ? (
+                      <Link
+                        href={`/shop/${item.slug}`}
+                        className={styles.cardButton}
+                        aria-label={`Explore ${item.name}`}
+                      >
+                        <Image
+                          src={item.image}
+                          alt={item.alt}
+                          fill
+                          sizes="(max-width: 900px) 84vw, 420px"
+                          className={styles.cardImage}
+                          draggable={false}
+                        />
+                        <span className={styles.cardScrim} aria-hidden="true" />
+                        <span className={styles.cardTopBadges}>
+                          <span className={styles.pill}>{item.tag}</span>
+                        </span>
+                        <span className={styles.cardCaption}>
+                          <span className={styles.cardCreator}>From the cabinet</span>
+                          <strong className={styles.cardTitle}>{item.name}</strong>
+                          <span className={styles.cardAction}>Explore ritual &#8594;</span>
+                        </span>
+                      </Link>
+                    ) : (
+                      <button
+                        type="button"
+                        className={styles.cardButton}
+                        aria-label={`Focus ${item.name}`}
+                        onClick={() => scrollToIndex(idx)}
+                      >
+                        <Image
+                          src={item.image}
+                          alt={item.alt}
+                          fill
+                          sizes="(max-width: 900px) 84vw, 420px"
+                          className={styles.cardImage}
+                          draggable={false}
+                        />
+                        <span className={styles.cardScrim} aria-hidden="true" />
+                        <span className={styles.cardTopBadges}>
+                          <span className={styles.pill}>{item.tag}</span>
+                        </span>
+                        <span className={styles.cardCaption}>
+                          <span className={styles.cardCreator}>From the cabinet</span>
+                          <strong className={styles.cardTitle}>{item.name}</strong>
+                        </span>
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Right Minimal Rail + Second Flanking Review (Desktop) */}
+            <aside className={styles.rightRail} aria-hidden={rightReview ? undefined : true}>
+              <div className={styles.estBlock}>
+                <span>Est.</span>
+                <span>2026</span>
+                <span className={styles.railRule} />
+              </div>
+
+              {rightReview ? (
+                <div className={styles.sideReviewWrap} style={{ width: "100%", display: "flex", flexDirection: "column", alignItems: "flex-end" }}>
+                  <WingReviewCard review={rightReview} fallbackLabel={activeProductLabel} />
+                </div>
+              ) : (
+                <div className={styles.verticalNote}>
+                  <span className={styles.verticalLine} />
+                  <div className={styles.dots}>
+                    {reelItems.map((item, idx) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        tabIndex={-1}
+                        className={styles.dotBtn}
+                        aria-current={idx === activeIndex}
+                        onClick={() => scrollToIndex(idx)}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <ul className={styles.microList} style={{ alignItems: "flex-end" }}>
+                <li>Scroll</li>
+                <li>To</li>
+                <li>Explore</li>
+                <li>All</li>
+              </ul>
+            </aside>
+
+            {/* Compact Progress Dots (Mobile) */}
+            {totalItems > 1 && (
+              <div className={styles.mobileDots} aria-label="Story progress">
+                {reelItems.map((item, idx) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={styles.dotBtn}
+                    aria-current={idx === activeIndex}
+                    aria-label={`Go to story ${idx + 1}`}
+                    onClick={() => scrollToIndex(idx)}
+                  />
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}
 
-      {/* Written reviews horizontal carousel */}
+      {/* Selected Verified Written Reviews below the reel */}
       {reviews.length > 0 && (
-        <div>
-          <div className="mb-5 flex items-end justify-between gap-4">
+        <div className={styles.reviewsBand}>
+          <div className={styles.reviewsHeader}>
             <div>
-              <p className="mb-1 text-[0.72rem] font-bold uppercase tracking-[0.16em] text-[var(--botanical)] max-[680px]:text-[0.66rem]">
+              <p className="mb-1 text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[var(--botanical)]">
                 In their words
               </p>
-              <h3 className="m-0 [font-family:var(--font-display)] text-[1.5rem] font-normal text-[var(--forest)]">
-                Selected verified reviews
+              <h3 className="m-0 [font-family:var(--font-display)] text-[1.6rem] font-normal text-[var(--forest)]">
+                Verified customer reviews
               </h3>
             </div>
-            <CarouselControls
-              name="written reviews"
-              controls="home-written-reviews"
-              canPrevious={reviewCarousel.state.canPrevious}
-              canNext={reviewCarousel.state.canNext}
-              onPrevious={() => reviewCarousel.move(-1)}
-              onNext={() => reviewCarousel.move(1)}
-            />
+            <div className="flex items-center gap-2" role="group" aria-label="written reviews carousel controls">
+              <button
+                type="button"
+                onClick={() => reviewCarousel.move(-1)}
+                disabled={!reviewCarousel.state.canPrevious}
+                className={styles.reelBtn}
+                aria-label="Scroll written reviews left"
+              >
+                &#8592;
+              </button>
+              <button
+                type="button"
+                onClick={() => reviewCarousel.move(1)}
+                disabled={!reviewCarousel.state.canNext}
+                className={styles.reelBtn}
+                aria-label="Scroll written reviews right"
+              >
+                &#8594;
+              </button>
+            </div>
           </div>
 
           <div
             id="home-written-reviews"
             ref={reviewRef}
-            onMouseDown={reviewCarousel.handleMouseDown}
-            onMouseMove={reviewCarousel.handleMouseMove}
-            onMouseUp={reviewCarousel.handleMouseUp}
-            onMouseLeave={reviewCarousel.handleMouseUp}
-            onClickCapture={reviewCarousel.handleClickCapture}
-            className="flex items-start gap-5 overflow-x-auto snap-x snap-proximity pb-4 pt-1 select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden cursor-grab active:cursor-grabbing"
+            className="flex items-start gap-5 overflow-x-auto snap-x snap-proximity pb-4 pt-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             role="region"
             aria-label="Written customer reviews carousel"
           >
             {reviews.map((review) => (
               <div
                 key={review.id}
-                className="w-[360px] min-w-[320px] shrink-0 snap-start max-[680px]:w-[84vw] max-[680px]:min-w-[260px]"
+                className="w-[360px] min-w-[300px] shrink-0 snap-start max-[680px]:w-[84vw] max-[680px]:min-w-[260px]"
               >
                 <ReviewCard review={review} showProductLink />
               </div>
@@ -440,12 +720,12 @@ export function VideoReviewsSection({ featuredReviews = [] }: { featuredReviews?
         </div>
       )}
 
-      <div className="mt-10 flex justify-center">
+      <div className={styles.ctaWrap}>
         <Link
           href="/reviews"
-          className="inline-flex min-h-[48px] items-center justify-center rounded-full bg-[var(--forest)] px-8 py-3.5 text-[0.72rem] font-bold uppercase tracking-[0.12em] text-white shadow-[0_8px_24px_rgba(21,59,45,0.18)] transition-[transform,background-color,box-shadow] hover:-translate-y-0.5 hover:bg-[var(--forest-dark)] hover:shadow-[0_12px_28px_rgba(21,59,45,0.24)]"
+          className="inline-flex min-h-[48px] items-center justify-center rounded-full bg-[var(--forest)] px-8 py-3.5 text-[0.72rem] font-bold uppercase tracking-[0.14em] text-[#fcfaf2] shadow-[0_8px_22px_rgba(21,59,45,0.18)] transition-[transform,background-color,box-shadow] hover:-translate-y-0.5 hover:bg-[var(--forest-dark)] hover:shadow-[0_12px_28px_rgba(21,59,45,0.24)]"
         >
-          See all customer stories →
+          See all customer stories &#8594;
         </Link>
       </div>
 

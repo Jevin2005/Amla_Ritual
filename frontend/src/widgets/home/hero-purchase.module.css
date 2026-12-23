@@ -188,3 +188,76 @@
   .add, .wishlist, .explore::after { transition: none; }
   .add:hover:enabled, .wishlist:hover { transform: none; }
 }
+
+.responsivePurchase .standardLabel { display: contents; }
+.responsivePurchase .bagIcon,
+.responsivePurchase .ticketLabel,
+.responsivePurchase .ticketPrice { display: none; }
+
+@media (max-width: 599px) and (max-device-width: 599px) and (pointer: coarse) and (hover: none) {
+  .responsivePurchase { display: block; max-width: none; padding: 0; border: 0; }
+  .responsivePurchase .priceRow,
+  .responsivePurchase .explore,
+  .responsivePurchase .standardLabel { display: none; }
+  .responsivePurchase .actions { gap: 10px; }
+  .responsivePurchase .add {
+    flex: 1;
+    min-height: 46px;
+    justify-content: center;
+    gap: 0;
+    padding: 0 8px;
+    border: 0;
+    color: #fff9ec;
+    background: linear-gradient(172deg, #2d571a, #15370d);
+    box-shadow: 0 3px 5px #433b1618;
+    font: 600 clamp(17px, 5.38vw, 22px)/1 var(--hero-font-serif);
+    letter-spacing: -.01em;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .responsivePurchase .add:hover:enabled { background: linear-gradient(172deg, #2d571a, #15370d); transform: none; }
+  .responsivePurchase .bagIcon { display: block; flex: 0 0 auto; width: 22px; height: 22px; }
+  .responsivePurchase .ticketLabel { display: block; margin-inline: clamp(8px, 4.1vw, 16px) clamp(12px, 7.18vw, 28px); }
+  .responsivePurchase .ticketPrice {
+    display: block;
+    padding-left: clamp(12px, 6.92vw, 27px);
+    border-left: 1px solid #fff9ecad;
+    font-weight: 630;
+    font-variant-numeric: lining-nums;
+    letter-spacing: -.035em;
+    line-height: 24px;
+  }
+  .responsivePurchase .ticketPrice::first-letter { font: .82em/1 Georgia, serif; margin-right: 1px; }
+  .responsivePurchase .wishlist {
+    flex-basis: 44px;
+    width: 44px;
+    height: 44px;
+    color: var(--ticket-ink);
+    border-color: #506236;
+    background: transparent;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .responsivePurchase .wishlist[data-saved="true"] { background: var(--ticket-ink); color: #fff9ec; }
+  .responsivePurchase .wishlist svg { width: 22px; height: 22px; }
+  .responsivePurchase .add:active:enabled,
+  .responsivePurchase .wishlist:active { transform: scale(.97); }
+  @media (max-width: 360px) {
+    .responsivePurchase .actions { gap: 8px; }
+    .responsivePurchase .add { min-height: 44px; padding: 0 6px; font-size: clamp(15px, 4.9vw, 18px); }
+    .responsivePurchase .bagIcon { width: 19px; height: 19px; }
+    .responsivePurchase .ticketLabel { margin-inline: 7px 10px; }
+    .responsivePurchase .ticketPrice { padding-left: 10px; line-height: 20px; }
+    .responsivePurchase .wishlist { flex-basis: 42px; width: 42px; height: 42px; }
+    .responsivePurchase .wishlist svg { width: 20px; height: 20px; }
+  }
+}
+
+.error {
+  margin: 8px 0 0;
+  color: #8f2222;
+  font-family: var(--hero-font-sans, "Manrope", Arial, sans-serif);
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1.4;
+}

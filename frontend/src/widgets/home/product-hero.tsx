@@ -93,8 +93,8 @@ export function ProductHero({ products, settings }: { products: Product[]; setti
       const delta = Math.min(48, lastTime ? Math.max(0, time - lastTime) : 16.7);
       lastTime = settle ? 0 : time;
       // Time-based damping gives the same gentle scrub on 60 Hz and 120 Hz screens.
-      const ease = 1 - Math.exp(-delta / 90);
-      const pointerEase = 1 - Math.exp(-delta / 180);
+      const ease = 1 - Math.exp(-delta / 115);
+      const pointerEase = 1 - Math.exp(-delta / 210);
       // Both Lenis and native touch must stay aligned with sticky geometry;
       // a second easing layer lets the incoming section outrun the scene.
       current = target;

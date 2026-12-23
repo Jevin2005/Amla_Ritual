@@ -617,7 +617,8 @@ async function getCart(request: NextRequest, session: CartRequestSession) {
       json({ cart: normalizeCart(completeCart), userErrors: [], warnings: [] }),
       completeCart.id,
     );
-  } catch {
+  } catch (error) {
+    console.error("[cart] GET failed:", error instanceof Error ? error.message : "Unknown error");
     return json(
       { error: "Your bag could not be restored. Please try again." },
       502,
@@ -747,7 +748,8 @@ async function postCart(request: NextRequest, session: CartRequestSession) {
     }
 
     return json({ error: "This cart action is not supported." }, 400);
-  } catch {
+  } catch (error) {
+    console.error("[cart] POST failed:", error instanceof Error ? error.message : "Unknown error");
     return json(
       { error: "Unable to update your bag. Please try again." },
       502,

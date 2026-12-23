@@ -522,6 +522,31 @@
   transform: translateY(0);
 }
 
+/* Creative zero-layout-change motion polish */
+@keyframes faq-answer-reveal {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+[data-site-motion="on"] #faq details[open] > p {
+  animation: faq-answer-reveal 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+[data-site-motion="on"] section[aria-labelledby="prepare-title"] article svg {
+  transition: transform 420ms cubic-bezier(0.22, 1.28, 0.36, 1);
+  will-change: transform;
+}
+
+[data-site-motion="on"] section[aria-labelledby="prepare-title"] article:hover svg {
+  transform: translate3d(0, -5px, 0) scale(1.06) rotate(-3deg);
+}
+
 @media (min-width: 681px) and (max-width: 900px) {
   :root { --header-height: calc(68px + env(safe-area-inset-top)); }
 }

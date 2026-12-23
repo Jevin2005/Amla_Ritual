@@ -63,12 +63,11 @@ export function ProductBenefits({ motionSettings }: { motionSettings: MotionSett
         <header className={styles.header} data-benefit-reveal="header">
           <p className={styles.caption}><span>02 / The Specimen Collection</span></p>
           <h2 className={styles.heading} id="benefits-title">Know your herbs. <em>Explore their uses.</em></h2>
-          <p className={styles.subtitle}>Explore our Ayurvedic botanicals through hair, skin, body and colour interests. Product uses and wider ingredient research are explained separately.</p>
         </header>
         <div className={styles.topics} role="group" aria-label="Explore botanical uses">
           {botanicalTopics.map((item) => <button key={item.value} type="button" aria-pressed={topic === item.value} aria-controls="botanical-topic-cards" onClick={() => setTopic(item.value)}>{item.label}</button>)}
         </div>
-        <p className={styles.topicDescription}>{currentTopic.description}</p>
+        {topic !== "all" && currentTopic.description && <p className={styles.topicDescription}>{currentTopic.description}</p>}
         <p className={styles.topicCount} role="status">{specimens.length} {specimens.length === 1 ? "botanical" : "botanicals"} · {currentTopic.label}</p>
         <ol id="botanical-topic-cards" className={styles.cards} role="list" aria-label={currentTopic.label}>
           {specimens.map((specimen) => {

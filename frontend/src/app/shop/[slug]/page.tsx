@@ -304,17 +304,6 @@ export default async function ProductPage(props: ProductPageProps) {
             ) : null}
           </div>
 
-          {/* Short Description */}
-          <p className="m-0 text-[0.82rem] leading-[1.6] text-[var(--muted)] max-[680px]:text-[0.74rem] max-[680px]:leading-[1.45]">
-            {product.shortDescription}
-          </p>
-          <Link
-            href="#product-description"
-            className="-mt-2 inline-flex min-h-8 items-center self-start py-1 text-[0.72rem] font-bold uppercase tracking-[0.08em] text-[var(--botanical)] underline underline-offset-4 transition-colors hover:text-[var(--forest)]"
-          >
-            Read full description
-          </Link>
-
           {/* Amazon-Style Specifications Table */}
           {specifications.length > 0 && <div className="overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--paper)] p-4 shadow-2xs max-[680px]:p-3 max-[680px]:rounded-xl">
             <span className="mb-2.5 block text-[0.72rem] font-bold uppercase tracking-[0.14em] text-[var(--botanical)]">
@@ -445,7 +434,6 @@ export default async function ProductPage(props: ProductPageProps) {
             <details
               className="group border-b border-[var(--line)] py-2.5 last:border-b-0"
               key={faq.question}
-              open={index === 0}
             >
               <summary className="flex cursor-pointer list-none items-center justify-between [font-family:var(--font-display)] text-[1.05rem] font-normal text-[var(--forest)] [&::-webkit-details-marker]:hidden max-[680px]:text-[0.88rem]">
                 <div className="flex items-center gap-2.5">
