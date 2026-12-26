@@ -29,7 +29,15 @@ function botanicalName(product: Product) {
 
 function phonePosterUrl(product: HomepageHeroProduct) {
   const profile = getBotanicalProfile(product);
-  return profile ? `/images/hero/naturemist-${profile.image}-200g.png` : product.heroPoster.url;
+  return profile ? `/images/hero/naturemist-${profile.image}-200g-v2.png` : product.heroPoster.url;
+}
+
+function resolveHeroModel(product: HomepageHeroProduct, botanical = getBotanicalProfile(product)) {
+  if (!botanical) return product.heroModel;
+  return {
+    ...product.heroModel,
+    url: `/models/rounded-labels/naturemist-${botanical.image}-floating-rounded.glb`,
+  };
 }
 
 export function PreviousProductHero({ products, settings }: { products: Product[]; settings: HeroSettings }) {
@@ -77,7 +85,9 @@ export function PreviousProductHero({ products, settings }: { products: Product[
     ? slides.findIndex((slide) => slide.heroEntryId === phoneSlides[phoneIndex].heroEntryId)
     : desktopIndex;
   const product = slides[index];
-  const modelLoading = Boolean(product && loadingModels.includes(product.heroModel.url));
+  const botanical = product ? getBotanicalProfile(product) : undefined;
+  const heroModel = product ? resolveHeroModel(product, botanical) : undefined;
+  const modelLoading = Boolean(heroModel && loadingModels.includes(heroModel.url));
   const posterReady = Boolean(product && readyImages.includes(product.heroPoster.url));
   const mediaReady = Boolean(posterReady && product && readyImages.includes(product.heroBackground.url));
   const markReady = useCallback((url: string) => {
@@ -469,13 +479,9 @@ export function PreviousProductHero({ products, settings }: { products: Product[
     };
   }, [playing, duration, slides.length, index, revision, goTo]);
 
-  if (!product) return null;
+  if (!product || !heroModel) return null;
 
   const { theme, firstLine, productLine, tagline, description } = getHeroPresentation(product);
-  const botanical = getBotanicalProfile(product);
-  const heroModel = phoneMode && botanical
-    ? { ...product.heroModel, url: `/models/rounded-labels/naturemist-${botanical.image}-floating-rounded.glb` }
-    : product.heroModel;
   const defaultVariant = getDefaultVariant(product);
   const ticketPrice = defaultVariant?.pricePaise ?? product.pricePaise;
   const ticketCurrency = defaultVariant?.currencyCode || product.currencyCode || "INR";

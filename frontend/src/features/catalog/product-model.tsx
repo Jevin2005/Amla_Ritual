@@ -44,6 +44,7 @@ function ModelStage({ model, settings = defaultHeroSettings, paused = false, eag
   const [webglSupported, setWebglSupported] = useState<boolean | null>(null);
   const [progress, setProgress] = useState(0);
   const [attempt, setAttempt] = useState(0);
+  const [hasNativeAnimation, setHasNativeAnimation] = useState(false);
   const reducedMotion = useReducedMotion();
   const pageVisible = usePageVisible();
   const { content: { motionSettings } } = useStore();
@@ -104,6 +105,19 @@ function ModelStage({ model, settings = defaultHeroSettings, paused = false, eag
       window.clearTimeout(stallTimeout);
       // The vendor's load event follows the first rendered frame. Its loaded
       // property becomes true earlier, before shaders and textures are ready.
+      const mv = element as HTMLElement & {
+        availableAnimations?: string[];
+        animationName?: string;
+        timeScale?: number;
+      };
+      const clips = Array.isArray(mv.availableAnimations) ? mv.availableAnimations : [];
+      const floatClip = clips.find((name) => /float/i.test(name)) ?? clips[0];
+      if (floatClip) {
+        mv.setAttribute("animation-name", floatClip);
+        mv.animationName = floatClip;
+        mv.timeScale = 1;
+        setHasNativeAnimation(true);
+      }
       setLoadStatus({ url: model.url, status: "ready" });
     };
     const failed = () => {
@@ -174,6 +188,23 @@ function ModelStage({ model, settings = defaultHeroSettings, paused = false, eag
     if (!element) return;
     element.toggleAttribute("auto-rotate", moving && autoRotate && !rotationPaused && status === "ready");
   }, [moving, autoRotate, rotationPaused, status]);
+
+  useEffect(() => {
+    const element = viewer.current as (HTMLElement & {
+      timeScale?: number;
+      play?: () => void;
+      pause?: () => void;
+    }) | null;
+    if (!element || !hasNativeAnimation || status !== "ready") return;
+    if (moving && !rotationPaused) {
+      element.timeScale = 1;
+      element.setAttribute("autoplay", "");
+      element.play?.();
+    } else {
+      element.removeAttribute("autoplay");
+      element.pause?.();
+    }
+  }, [moving, rotationPaused, status, hasNativeAnimation]);
 
   const resetVisuals = useCallback(() => {
     const container = stage.current;
@@ -262,7 +293,7 @@ function ModelStage({ model, settings = defaultHeroSettings, paused = false, eag
   return (
     <div ref={stage} className={styles.stage} data-status={status} data-presentation={presentation} data-motion={cursorEnabled} data-transition={motion.enabled && settings.transition !== "none"} style={{ "--model-float-lift": `${-7 * motion.intensity}px`, "--model-float-tilt": `${.6 * motion.intensity}deg` } as CSSProperties} onPointerMove={followCursor} onPointerLeave={resetPosition} onPointerCancel={resetPosition} onPointerDown={startDrag} onPointerUp={() => stage.current?.removeAttribute("data-interacting")}>
       {fallback && <div className={styles.posterLayer} aria-hidden={status === "ready"}>{fallback}</div>}
-      {activated && status !== "error" && <div className={styles.floatLayer} data-floating={floating} data-floating-running={floating && moving && !rotationPaused}><ModelViewer key={attempt} ref={viewer} {...{
+      {activated && status !== "error" && <div className={styles.floatLayer} data-floating={floating && !hasNativeAnimation} data-floating-running={floating && !hasNativeAnimation && moving && !rotationPaused}><ModelViewer key={attempt} ref={viewer} {...{
         src: model.url,
         alt: model.altText,
         className: styles.viewer,
@@ -282,13 +313,14 @@ function ModelStage({ model, settings = defaultHeroSettings, paused = false, eag
         "auto-rotate-delay": presentation === "gallery" ? "3000" : "0",
         "shadow-intensity": String(shadowIntensity),
         "shadow-softness": "1",
+        "exposure": "1.02",
         "interaction-prompt": "none",
         // Activation already applies our viewport/near-viewport loading policy.
         loading: "eager",
         reveal: "auto",
       }} /></div>}
-      {status === "ready" && (autoRotate || floating) && (
-        <button className={styles.pause} type="button" onClick={() => setRotationPaused((value) => !value)} aria-pressed={rotationPaused} aria-label={`${rotationPaused ? "Resume" : "Pause"} product ${floating ? "floating" : "rotation"}`}>
+      {status === "ready" && (autoRotate || floating || hasNativeAnimation) && (
+        <button className={styles.pause} type="button" onClick={() => setRotationPaused((value) => !value)} aria-pressed={rotationPaused} aria-label={`${rotationPaused ? "Resume" : "Pause"} product ${floating || hasNativeAnimation ? "floating" : "rotation"}`}>
           <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
             {rotationPaused ? <path d="M5 2.5 13 8l-8 5.5z" /> : <path d="M4 3h3v10H4zm5 0h3v10H9z" />}
           </svg>

@@ -660,3 +660,45 @@ test("pointer, touch, and camera interaction pause the slideshow until release a
     env.dispose();
   }
 });
+
+test("all 6 botanical products resolve to their updated rounded-label GLBs on desktop in the second hero", () => {
+  const botanicalIds = [
+    ["gid://shopify/Product/8494763311290", "amla-powder", "amla"],
+    ["gid://shopify/Product/8498815107258", "reetha-powder", "reetha"],
+    ["gid://shopify/Product/8531585597626", "shikakai-powder", "shikakai"],
+    ["gid://shopify/Product/8531585368250", "indigo-powder", "indigo"],
+    ["gid://shopify/Product/8531585499322", "hibiscus-powder", "hibiscus"],
+    ["gid://shopify/Product/8531585433786", "bhringraj-powder", "bhringraj"],
+  ];
+  const botanicalProducts = botanicalIds.map(([id, slug, image]) => ({
+    ...products[0],
+    id,
+    slug,
+    name: `${image[0].toUpperCase()}${image.slice(1)} Powder`,
+    heroModel: { url: `https://cdn.shopify.com/${image}-old.glb`, altText: `${image} 3D` },
+    heroPoster: { url: `/${image}-poster.png`, altText: image, width: 600, height: 800 },
+    heroBackground: { url: `/${image}-background.png`, altText: "", width: 1600, height: 1000 },
+    featuredImage: { url: `/${image}-photo.png`, altText: image, width: 600, height: 800 },
+  }));
+  const env = environment({ products: botanicalProducts, compact: false });
+  env.load(botanicalProducts[0].heroPoster.url);
+  env.load(botanicalProducts[0].heroBackground.url);
+  env.intersect(true);
+  const viewer = () => all(env.tree).find((node) => node.type === "ProductModel");
+  for (let i = 0; i < botanicalIds.length; i++) {
+    const [, , image] = botanicalIds[i];
+    const expectedUrl = `/models/rounded-labels/naturemist-${image}-floating-rounded.glb`;
+    if (i > 0) {
+      env.click(`Show ${botanicalProducts[i].name}`);
+      env.load(botanicalProducts[i].heroPoster.url);
+      env.load(botanicalProducts[i].heroBackground.url);
+      env.flushFrames();
+    }
+    assert.equal(viewer().props.model.url, expectedUrl);
+    viewer().props.onLoadingChange(expectedUrl, true); env.render();
+    assert.equal(env.timers.size, 0, `${image} holds autoplay while its rounded-label GLB loads`);
+    viewer().props.onLoadingChange(expectedUrl, false); env.render();
+    assert.equal(env.timers.size, 1, `${image} resumes autoplay once its rounded-label GLB finishes loading`);
+  }
+  env.dispose();
+});

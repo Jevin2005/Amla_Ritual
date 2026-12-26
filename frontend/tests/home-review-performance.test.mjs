@@ -118,47 +118,96 @@ test("six home stories render posters without loading any video or iframe", () =
   assert.doesNotMatch(html, /<video|<iframe|story-\d\.mp4|preload="auto"/);
 });
 
-test("scroll progresses through all stories and cleans up listeners", () => {
+test("vertical page scroll does not move the video coverflow or attach window scroll listeners", () => {
   const env = fixture({ hooks: true });
-  const tree = env.VideoReviewsSection();
-  const scrollContainer = nodes(tree).find((node) => node.props?.className === "reelScroll");
-  let top = 0;
-  scrollContainer.props.ref.current = {
-    offsetHeight: 2800,
-    getBoundingClientRect: () => ({ top }),
-  };
+  env.VideoReviewsSection();
   const cleanup = env.effects.map((effect) => effect()).filter(Boolean);
-  assert.equal(env.stateChanges.every((change) => typeof change !== "number"), true, "initial scroll position stays at 0");
-  top = -1000;
-  env.window.emit("scroll");
-  assert.equal(env.frames.size, 1);
-  env.flush();
-  assert.equal(env.stateChanges.at(-1), 2.5, "halfway scroll reaches story index 2.5");
-  top = -2000;
-  env.window.emit("scroll");
-  env.flush();
-  assert.equal(env.stateChanges.at(-1), 5, "end scroll reaches the final story");
-  cleanup.forEach((dispose) => dispose());
-  assert.equal(env.frames.size, 0);
   assert.equal(env.window.listeners.get("scroll")?.size || 0, 0);
+  env.window.emit("scroll");
+  assert.equal(env.frames.size, 0);
+  assert.equal(env.stateChanges.every((change) => typeof change !== "number"), true);
+  assert.equal(env.getScrollTarget(), null);
+  cleanup.forEach((dispose) => dispose());
 });
 
-test("arrow controls respect reduced motion and active story opens modal on click", () => {
+test("arrow controls advance independently without scrolling the page and active story opens modal", () => {
   const env = fixture({ hooks: true, reduced: true });
   const tree = env.VideoReviewsSection();
   const elements = nodes(tree);
-  const scrollContainer = elements.find((node) => node.props?.className === "reelScroll");
-  scrollContainer.props.ref.current = {
-    offsetHeight: 2800,
-    getBoundingClientRect: () => ({ top: 0 }),
-  };
   const nextButton = elements.find((node) => node.props?.["aria-label"] === "Next story");
   nextButton.props.onClick();
-  assert.equal(env.getScrollTarget().behavior, "instant");
-  assert.equal(env.getScrollTarget().top, 400);
+  assert.equal(env.getScrollTarget(), null, "must not call window.scrollTo");
+  assert.equal(env.stateChanges.at(-1), 1);
   const playButton = elements.find((node) => node.props?.["aria-label"] === "Play Story 0 by Customer 0");
   playButton.props.onClick();
   assert.equal(env.stateChanges.at(-1), videos[0]);
+});
+
+test("coverflow cards flow purely horizontally left to right without vertical tilt", () => {
+  const env = fixture();
+  const html = renderToStaticMarkup(React.createElement(env.VideoReviewsSection));
+  const transforms = [...html.matchAll(/transform:(translate3d\([^;"]+)/g)].map((m) => m[1]);
+  assert.equal(transforms.length, 6);
+  assert.equal(transforms[0], "translate3d(0.00%, 0, 0.0px) rotateY(0.00deg) scale(1.000)");
+  assert.equal(transforms[1], "translate3d(62.00%, 0, -110.0px) rotateY(-22.00deg) scale(0.850)");
+  assert.equal(transforms[2], "translate3d(106.00%, 0, -220.0px) rotateY(-34.00deg) scale(0.700)");
+  assert.doesNotMatch(html, /rotateX\(/);
+});
+
+test("horizontal drag, wheel, and arrow keys scroll the coverflow independently and clean up", () => {
+  const env = fixture({ hooks: true, reduced: true });
+  const tree = env.VideoReviewsSection();
+  const elements = nodes(tree);
+  const sticky = elements.find((node) => node.props?.className === "reelSticky");
+  const stage = elements.find((node) => node.props?.id === "home-video-stories");
+  const stickyEvents = events();
+  sticky.props.ref.current = stickyEvents;
+  const captured = [];
+  stage.props.ref.current = {
+    clientWidth: 300,
+    setPointerCapture: (id) => captured.push(["set", id]),
+    releasePointerCapture: (id) => captured.push(["rel", id]),
+  };
+  const cleanup = env.effects.map((effect) => effect()).filter(Boolean);
+
+  // Horizontal drag right -> left advances smoothly and suppresses accidental click.
+  stage.props.onPointerDown({ pointerId: 1, button: 0, isPrimary: true, clientX: 250, clientY: 300, timeStamp: 100 });
+  stage.props.onPointerMove({ pointerId: 1, clientX: 130, clientY: 302, timeStamp: 180 });
+  assert.deepEqual(captured[0], ["set", 1]);
+  assert.equal(env.getScrollTarget(), null);
+  assert.ok(env.stateChanges.at(-1) > 0.5);
+  stage.props.onPointerUp({ type: "pointerup", pointerId: 1, clientX: 130, clientY: 302, timeStamp: 200 });
+  assert.deepEqual(captured[1], ["rel", 1]);
+  assert.equal(env.stateChanges.filter((v) => typeof v === "number").at(-1), 1);
+  let prevented = false, stopped = false;
+  stage.props.onClickCapture({ detail: 1, timeStamp: 250, preventDefault: () => { prevented = true; }, stopPropagation: () => { stopped = true; } });
+  assert.equal(prevented && stopped, true);
+
+  // Horizontal trackpad wheel scrubs coverflow independently without scrolling window.
+  let wheelPrevented = false;
+  for (const cb of stickyEvents.listeners.get("wheel") || []) {
+    cb({ ctrlKey: false, metaKey: false, shiftKey: false, deltaX: 130, deltaY: 0, deltaMode: 0, preventDefault: () => { wheelPrevented = true; } });
+  }
+  assert.equal(wheelPrevented, true);
+  assert.equal(env.stateChanges.at(-1), 1.5);
+  assert.equal(env.getScrollTarget(), null);
+
+  // Vertical wheel must NOT be intercepted.
+  let verticalPrevented = false;
+  for (const cb of stickyEvents.listeners.get("wheel") || []) {
+    cb({ ctrlKey: false, metaKey: false, shiftKey: false, deltaX: 0, deltaY: 120, deltaMode: 0, preventDefault: () => { verticalPrevented = true; } });
+  }
+  assert.equal(verticalPrevented, false);
+
+  // ArrowRight steps forward from progressRef (1.5 -> round 2 -> 3).
+  let keyPrevented = false;
+  stage.props.onKeyDown({ key: "ArrowRight", preventDefault: () => { keyPrevented = true; } });
+  assert.equal(keyPrevented, true);
+  assert.equal(env.stateChanges.at(-1), 3);
+  assert.equal(env.getScrollTarget(), null);
+
+  cleanup.forEach((dispose) => dispose());
+  assert.equal(stickyEvents.listeners.get("wheel")?.size || 0, 0);
 });
 
 test("the selected modal owns one player and releases it on close or hides it on tab switch", () => {

@@ -46,19 +46,17 @@ function cardTransform(offset: number) {
   const abs = Math.abs(offset);
   const sign = offset === 0 ? 0 : offset > 0 ? 1 : -1;
   const clamped = Math.min(abs, 3);
-  // Dual-axis 3D perspective coverflow: cards flow BOTH top-to-bottom and left-to-right.
-  const translateX = sign * (abs <= 1 ? abs * 52 : 52 + (clamped - 1) * 34);
-  const translateY = sign * (abs <= 1 ? abs * 28 : 28 + (clamped - 1) * 18);
-  const translateZ = -clamped * 105;
-  const rotateY = -sign * Math.min(30, abs * 20);
-  const rotateX = -sign * Math.min(18, abs * 12);
-  const scale = Math.max(0.68, 1 - clamped * 0.14);
-  const opacity = abs > 2.45 ? 0 : Math.max(0.3, 1 - clamped * 0.31);
-  const blur = abs < 0.2 ? 0 : Math.min(3, (abs - 0.15) * 1.3);
+  // Pure horizontal 3D perspective coverflow: cards stay level and flow left-to-right.
+  const translateX = sign * (abs <= 1 ? abs * 62 : 62 + (clamped - 1) * 44);
+  const translateZ = -clamped * 110;
+  const rotateY = -sign * Math.min(34, abs * 22);
+  const scale = Math.max(0.66, 1 - clamped * 0.15);
+  const opacity = abs > 2.45 ? 0 : Math.max(0.28, 1 - clamped * 0.3);
+  const blur = abs < 0.2 ? 0 : Math.min(2.6, (abs - 0.15) * 1.15);
   const zIndex = Math.round(40 - abs * 10);
 
   return {
-    transform: `translate3d(${translateX.toFixed(2)}%, ${translateY.toFixed(2)}%, ${translateZ.toFixed(1)}px) rotateY(${rotateY.toFixed(2)}deg) rotateX(${rotateX.toFixed(2)}deg) scale(${scale.toFixed(3)})`,
+    transform: `translate3d(${translateX.toFixed(2)}%, 0, ${translateZ.toFixed(1)}px) rotateY(${rotateY.toFixed(2)}deg) scale(${scale.toFixed(3)})`,
     opacity: Number(opacity.toFixed(3)),
     filter: blur > 0.05 ? `blur(${blur.toFixed(2)}px)` : "none",
     zIndex,
@@ -150,10 +148,26 @@ function WingReviewCard({
 }
 
 export function VideoReviewsSection({ featuredReviews = [] }: { featuredReviews?: CustomerReview[] } = {}) {
-  const reelRef = useRef<HTMLDivElement>(null);
+  const stickyRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   const reviewRef = useRef<HTMLDivElement>(null);
+  const progressRef = useRef(0);
+  const targetRef = useRef(0);
+  const animFrameRef = useRef(0);
+  const dragRef = useRef<{
+    id: number;
+    startX: number;
+    startY: number;
+    lastX: number;
+    lastTime: number;
+    velocityX: number;
+    startProgress: number;
+    dragging: boolean;
+  } | null>(null);
+  const suppressClickRef = useRef(0);
   const [activeVideo, setActiveVideo] = useState<VideoReview | null>(null);
   const [progress, setProgress] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
   const [reviewStep, setReviewStep] = useState<{ key: string; offset: number }>({ key: "", offset: 0 });
   const [mounted, setMounted] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
@@ -218,7 +232,7 @@ export function VideoReviewsSection({ featuredReviews = [] }: { featuredReviews?
     [featuredReviews],
   );
 
-  // Build the ordered vertical 3D reel: all real customer videos first,
+  // Build the ordered horizontal 3D reel: all real customer videos first,
   // paired honestly with published botanical product guides if fewer than 5 videos exist.
   const reelItems = useMemo<ReelItem[]>(() => {
     const items: ReelItem[] = videos.map((video) => ({
@@ -281,52 +295,170 @@ export function VideoReviewsSection({ featuredReviews = [] }: { featuredReviews?
   const reviewCarousel = useReviewCarousel(reviewRef, reviews.length);
   const closeVideo = useCallback(() => setActiveVideo(null), []);
 
-  // Scroll-driven 1 -> last progression through the sticky 3D reel.
-  useEffect(() => {
-    const container = reelRef.current;
-    if (!container || totalItems <= 1) return;
+  // Cancel any pending coverflow glide frame on unmount.
+  useEffect(() => () => {
+    if (animFrameRef.current) {
+      cancelAnimationFrame(animFrameRef.current);
+      animFrameRef.current = 0;
+    }
+  }, []);
 
-    let frame = 0;
-    const update = () => {
-      frame = 0;
-      const rect = container.getBoundingClientRect();
-      const scrollable = Math.max(1, container.offsetHeight - window.innerHeight);
-      const scrolled = clamp(-rect.top, 0, scrollable);
-      const next = (scrolled / scrollable) * (totalItems - 1);
-      setProgress((prev) => (Math.abs(prev - next) < 0.002 ? prev : next));
-    };
+  const stopAnimation = useCallback(() => {
+    if (animFrameRef.current) {
+      cancelAnimationFrame(animFrameRef.current);
+      animFrameRef.current = 0;
+    }
+  }, []);
 
-    const schedule = () => {
-      if (!frame) frame = requestAnimationFrame(update);
-    };
-
-    update();
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule, { passive: true });
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
-    };
-  }, [totalItems]);
+  // Independent coverflow progress: never reads or changes window vertical scroll.
+  const setTrackProgress = useCallback((nextProgress: number) => {
+    if (totalItems <= 1) return;
+    stopAnimation();
+    const target = clamp(nextProgress, 0, totalItems - 1);
+    progressRef.current = target;
+    targetRef.current = target;
+    setProgress((prev) => (Math.abs(prev - target) < 0.002 ? prev : target));
+  }, [stopAnimation, totalItems]);
 
   const scrollToIndex = useCallback((index: number) => {
-    const container = reelRef.current;
-    if (!container || totalItems <= 1) return;
-    const target = clamp(index, 0, totalItems - 1);
-    const rect = container.getBoundingClientRect();
-    const startY = rect.top + window.scrollY;
-    const scrollable = Math.max(0, container.offsetHeight - window.innerHeight);
+    if (totalItems <= 1) return;
+    stopAnimation();
+    const target = clamp(Math.round(index), 0, totalItems - 1);
+    targetRef.current = target;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    window.scrollTo({
-      top: startY + (scrollable * target) / (totalItems - 1),
-      behavior: reduced ? "instant" : "smooth",
-    });
-  }, [totalItems]);
+    if (reduced || Math.abs(progressRef.current - target) < 0.004) {
+      progressRef.current = target;
+      setProgress(target);
+      return;
+    }
+    const step = () => {
+      const diff = targetRef.current - progressRef.current;
+      if (Math.abs(diff) < 0.004) {
+        progressRef.current = targetRef.current;
+        setProgress(targetRef.current);
+        animFrameRef.current = 0;
+        return;
+      }
+      const next = progressRef.current + diff * 0.18;
+      progressRef.current = next;
+      setProgress(next);
+      animFrameRef.current = requestAnimationFrame(step);
+    };
+    animFrameRef.current = requestAnimationFrame(step);
+  }, [stopAnimation, totalItems]);
+
+  // Allow two-finger horizontal trackpad scroll and Shift+wheel to browse the coverflow
+  // independently, while normal up/down scrolling moves the page straight past this section.
+  useEffect(() => {
+    const sticky = stickyRef.current;
+    if (!sticky || totalItems <= 1) return;
+
+    const onWheel = (event: WheelEvent) => {
+      if (event.ctrlKey || event.metaKey) return;
+      const isShiftScroll = event.shiftKey && event.deltaY !== 0;
+      const isHorizontal = Math.abs(event.deltaX) > Math.abs(event.deltaY);
+      if (!isHorizontal && !isShiftScroll) return;
+      const rawDelta = isHorizontal ? event.deltaX : event.deltaY;
+      const pixels = rawDelta * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? window.innerWidth : 1);
+      if (pixels === 0) return;
+      event.preventDefault();
+      setTrackProgress(progressRef.current + pixels / 260);
+    };
+
+    sticky.addEventListener("wheel", onWheel, { passive: false });
+    return () => sticky.removeEventListener("wheel", onWheel);
+  }, [totalItems, setTrackProgress]);
+
+  const handleStagePointerDown = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
+    if (totalItems <= 1 || event.button !== 0 || !event.isPrimary) return;
+    stopAnimation();
+    dragRef.current = {
+      id: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      lastX: event.clientX,
+      lastTime: event.timeStamp,
+      velocityX: 0,
+      startProgress: progressRef.current,
+      dragging: false,
+    };
+  }, [stopAnimation, totalItems]);
+
+  const handleStagePointerMove = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag || drag.id !== event.pointerId) return;
+    const dx = event.clientX - drag.startX;
+    const dy = event.clientY - drag.startY;
+    if (!drag.dragging) {
+      if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) {
+        dragRef.current = null;
+        return;
+      }
+      if (Math.abs(dx) <= 6 || Math.abs(dx) <= Math.abs(dy)) return;
+      drag.dragging = true;
+      setIsDragging(true);
+      stageRef.current?.setPointerCapture?.(event.pointerId);
+    }
+    const dt = Math.max(8, event.timeStamp - drag.lastTime);
+    drag.velocityX = (event.clientX - drag.lastX) / dt;
+    drag.lastX = event.clientX;
+    drag.lastTime = event.timeStamp;
+    const stageWidth = stageRef.current?.clientWidth || 320;
+    const stepPx = Math.max(165, Math.min(260, stageWidth * 0.6));
+    setTrackProgress(drag.startProgress - dx / stepPx);
+  }, [setTrackProgress]);
+
+  const handleStagePointerEnd = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag || drag.id !== event.pointerId) return;
+    if (drag.dragging) {
+      try {
+        stageRef.current?.releasePointerCapture?.(event.pointerId);
+      } catch {
+        // ignore if capture was already released
+      }
+      suppressClickRef.current = event.timeStamp + 350;
+      const current = progressRef.current;
+      const startRounded = Math.round(drag.startProgress);
+      let target = Math.round(current);
+      if (event.type !== "pointercancel" && Math.abs(drag.velocityX) > 0.35) {
+        target = drag.velocityX < 0 ? Math.ceil(current) : Math.floor(current);
+      } else if (Math.abs(current - drag.startProgress) > 0.22 && target === startRounded) {
+        target = current > drag.startProgress ? startRounded + 1 : startRounded - 1;
+      }
+      scrollToIndex(target);
+      setIsDragging(false);
+    }
+    dragRef.current = null;
+  }, [scrollToIndex]);
+
+  const handleStageClickCapture = useCallback((event: React.MouseEvent<HTMLDivElement>) => {
+    if (event.detail > 0 && event.timeStamp < suppressClickRef.current) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  }, []);
+
+  const handleStageKeyDown = useCallback((event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (totalItems <= 1) return;
+    const current = Math.round(progressRef.current);
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      scrollToIndex(current - 1);
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      scrollToIndex(current + 1);
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      scrollToIndex(0);
+    } else if (event.key === "End") {
+      event.preventDefault();
+      scrollToIndex(totalItems - 1);
+    }
+  }, [scrollToIndex, totalItems]);
 
   if (totalItems === 0 && reviews.length === 0) return null;
 
-  const trackHeight = totalItems > 1 ? `calc(100svh + ${(totalItems - 1) * 46}svh)` : "100svh";
   const progressRatio = totalItems > 1 ? clamp(progress / (totalItems - 1), 0, 1) : 1;
 
   return (
@@ -336,12 +468,8 @@ export function VideoReviewsSection({ featuredReviews = [] }: { featuredReviews?
       aria-labelledby="community-reviews-title"
     >
       {totalItems > 0 && (
-        <div
-          ref={reelRef}
-          className={styles.reelScroll}
-          style={{ height: trackHeight }}
-        >
-          <div className={styles.reelSticky}>
+        <div className={styles.reelScroll}>
+          <div ref={stickyRef} className={styles.reelSticky}>
             <div className={styles.reelProgressTrack} aria-hidden="true">
               <div
                 className={styles.reelProgressFill}
@@ -466,12 +594,22 @@ export function VideoReviewsSection({ featuredReviews = [] }: { featuredReviews?
               )}
             </aside>
 
-            {/* Center 3D Vertical Stacked Film-Strip */}
+            {/* Center 3D Horizontal Left-to-Right Coverflow */}
             <div
               id="home-video-stories"
+              ref={stageRef}
               className={styles.stage}
               role="region"
-              aria-label="Scrollable 3D customer video stories"
+              tabIndex={totalItems > 1 ? 0 : undefined}
+              data-dragging={isDragging || undefined}
+              aria-label="Scrollable 3D customer video stories. Drag, swipe, or use left and right arrow keys to browse."
+              onPointerDown={handleStagePointerDown}
+              onPointerMove={handleStagePointerMove}
+              onPointerUp={handleStagePointerEnd}
+              onPointerCancel={handleStagePointerEnd}
+              onClickCapture={handleStageClickCapture}
+              onDragStart={(event) => event.preventDefault()}
+              onKeyDown={handleStageKeyDown}
             >
               {reelItems.map((item, idx) => {
                 const offset = idx - progress;
@@ -561,6 +699,7 @@ export function VideoReviewsSection({ featuredReviews = [] }: { featuredReviews?
                         href={`/shop/${item.slug}`}
                         className={styles.cardButton}
                         aria-label={`Explore ${item.name}`}
+                        draggable={false}
                       >
                         <Image
                           src={item.image}
@@ -641,10 +780,10 @@ export function VideoReviewsSection({ featuredReviews = [] }: { featuredReviews?
               )}
 
               <ul className={styles.microList} style={{ alignItems: "flex-end" }}>
-                <li>Scroll</li>
-                <li>To</li>
-                <li>Explore</li>
-                <li>All</li>
+                <li>Swipe</li>
+                <li>Left</li>
+                <li>Or</li>
+                <li>Right</li>
               </ul>
             </aside>
 

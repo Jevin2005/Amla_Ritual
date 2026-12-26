@@ -8,7 +8,7 @@ import type { HeroSettings } from "@/domain/catalog/hero";
 import { useStore } from "@/features/store/store-provider";
 import { MediaImage } from "@/shared/ui/media-image";
 import { scrollPageTo } from "@/shared/ui/page-scroll";
-import { clamp, createHeroArrivalGuard, getCoverScale, getHeroBackdrop, getHeroFrame, getHeroHandoffMetrics, getHeroLayout, getHeroLoopSlotCount, getHeroScrollMetrics, getHeroScrollProgress, getHeroTravel, smoothstep, wrapHeroIndex } from "./hero-motion";
+import { clamp, createHeroArrivalGuard, getCoverScale, getHeroBackdrop, getHeroFrame, getHeroHandoffMetrics, getHeroLayout, getHeroLoopSlotCount, getHeroScrollMetrics, getHeroScrollProgress, smoothstep, wrapHeroIndex } from "./hero-motion";
 import { heroSealPath, heroSealTitleLength, heroSealTitlePath } from "./hero-seal";
 import { HeroDiscoverHint } from "./hero-discover-hint";
 import { getHeroGlideProgress, getHeroReleaseVelocity, getHeroSwipeVelocity, HERO_GLIDE_TIME } from "./hero-swipe";
@@ -63,7 +63,6 @@ export function ProductHero({ products, settings }: { products: Product[]; setti
     let gliding = false;
     let glideFrom = 0;
     let glideStarted = 0;
-    let previousTravel = 0;
     let travelSpeed = 0;
     let suppressClickUntil = 0;
     let browsed = false;
@@ -72,7 +71,7 @@ export function ProductHero({ products, settings }: { products: Product[]; setti
     let lastSceneProgress = -1;
     const arrival = createHeroArrivalGuard();
     let gesture: { id: number; x: number; y: number; lastX: number; velocityX: number; time: number; velocity: number; dragging: boolean } | null = null;
-    const scrollTravel = () => getHeroTravel(reduced ? 0 : target, slides.length, mobile);
+    const scrollTravel = () => 0;
     const jarTarget = (event: Event) => (event.target as Element | null)?.closest?.("[data-hero-product]");
     const canSwipe = (event: Event) => Boolean(jarTarget(event)) || !(event.target as Element | null)?.closest?.('a, button, input, textarea, select, [role="button"], [contenteditable], [data-native-scroll]');
     const cancelGesture = () => {
@@ -105,11 +104,9 @@ export function ProductHero({ products, settings }: { products: Product[]; setti
         : gliding ? glideFrom + (manualTarget - glideFrom) * getHeroGlideProgress(time - glideStarted)
           : manualCurrent + (manualTarget - manualCurrent) * ease;
       if (Math.abs(manualTarget - manualCurrent) < 0.0001) { manualCurrent = manualTarget; gliding = false; }
-      const travel = getHeroTravel(current, slides.length, mobile);
-      const speed = (travel - previousTravel + manualCurrent - previousManual) / Math.max(1, delta);
+      const speed = (manualCurrent - previousManual) / Math.max(1, delta);
       travelSpeed = reduced || settle ? 0 : travelSpeed + (speed - travelSpeed) * ease;
       if (Math.abs(travelSpeed) < 0.00001) travelSpeed = 0;
-      previousTravel = travel;
       // An offscreen reset has no animation timestamp. Never interpolate it
       // against a previous frame's clock or allow 0 * Infinity into positions.
       pointerX = settle ? aimX : pointerX + (aimX - pointerX) * pointerEase;
@@ -117,7 +114,7 @@ export function ProductHero({ products, settings }: { products: Product[]; setti
       if (Math.abs(aimX - pointerX) < 0.001) pointerX = aimX;
       if (Math.abs(aimY - pointerY) < 0.001) pointerY = aimY;
       if (Math.abs(target - current) < 0.0001) current = target;
-      const state = getHeroFrame(reduced ? 0 : current, slides.length, mobile, manualCurrent, travelSpeed, layout, true);
+      const state = getHeroFrame(reduced ? 0 : current, slides.length, mobile, manualCurrent, travelSpeed, layout, true, true);
       const idle = String(active && !document.hidden && !gesture && target === 0 && current < 0.001 && !browsed);
       if (section.dataset.idle !== idle) section.dataset.idle = idle;
       const didBrowse = String(browsed || target > 0.01);
@@ -316,7 +313,7 @@ export function ProductHero({ products, settings }: { products: Product[]; setti
       reduced = media.matches || !motionSettings.enabled;
       section.dataset.reducedMotion = String(reduced);
       aimX = aimY = pointerX = pointerY = 0;
-      manualTarget = manualCurrent = travelSpeed = previousTravel = 0;
+      manualTarget = manualCurrent = travelSpeed = 0;
       cancelGesture();
       current = target = 0;
       measure();
