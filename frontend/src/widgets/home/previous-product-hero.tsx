@@ -2,7 +2,7 @@
 
 import { MediaImage as Image } from "@/shared/ui/media-image";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
 import { formatCurrency, getDefaultVariant, getHomepageHeroProducts, type HomepageHeroProduct, type Product } from "@/domain/catalog/products";
 import { getBotanicalProfile } from "@/domain/catalog/botanical-uses";
 import { nextHeroIndex, type HeroSettings } from "@/domain/catalog/hero";
@@ -38,6 +38,78 @@ function resolveHeroModel(product: HomepageHeroProduct, botanical = getBotanical
     ...product.heroModel,
     url: `/models/rounded-labels/naturemist-${botanical.image}-floating-rounded.glb`,
   };
+}
+
+function ModelSvgLoader({
+  name,
+  botanicalImage,
+  animated,
+}: {
+  name: string;
+  botanicalImage?: string;
+  animated: boolean;
+}) {
+  const gradId = `nm-jar-glass-${useId().replace(/:/g, "")}`;
+  return (
+    <div className={styles.modelSvgLoader} data-animated={animated ? "true" : "false"} aria-hidden="true">
+      <div className={styles.modelSvgHalo} />
+      <div className={styles.modelSvgCrest}>
+        <svg className={styles.modelSvgFrame} viewBox="0 0 240 240" fill="none">
+          <defs>
+            <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="currentColor" stopOpacity="0.06" />
+              <stop offset="100%" stopColor="currentColor" stopOpacity="0.02" />
+            </linearGradient>
+          </defs>
+          {/* Outer hairline ring */}
+          <circle className={styles.modelSvgOuterRing} cx="120" cy="120" r="108" />
+          {/* Live orbital loading progress ring synced via --model-progress-ratio */}
+          <circle className={styles.modelSvgArc} cx="120" cy="120" r="108" pathLength="100" transform="rotate(-90 120 120)" />
+          {/* Slow rotating dashed meridian ring + cardinal ticks */}
+          <g className={styles.modelSvgOrbit}>
+            <circle cx="120" cy="120" r="98" stroke="var(--hero-accent, currentColor)" strokeOpacity="0.34" strokeWidth="0.9" strokeDasharray="2 7" />
+            <circle cx="120" cy="22" r="1.8" fill="var(--hero-accent, currentColor)" fillOpacity="0.58" />
+            <circle cx="218" cy="120" r="1.6" fill="var(--hero-accent, currentColor)" fillOpacity="0.4" />
+            <circle cx="120" cy="218" r="1.8" fill="var(--hero-accent, currentColor)" fillOpacity="0.58" />
+            <circle cx="22" cy="120" r="1.6" fill="var(--hero-accent, currentColor)" fillOpacity="0.4" />
+          </g>
+          {/* Delicate architectural silhouette of the wide-cap NatureMist jar */}
+          <g className={styles.modelSvgJar}>
+            <rect x="68" y="60" width="104" height="36" rx="8" fill={`url(#${gradId})`} />
+            <path d="M72 96 L74 159 Q74 170 85 170 H155 Q166 170 166 159 L168 96" fill={`url(#${gradId})`} />
+            <line x1="68" y1="96" x2="172" y2="96" strokeOpacity="0.45" />
+            {/* Tiny 3-leaf crown mark on the lid */}
+            <path d="M120 82 C117 77 117 72 120 69 C123 72 123 77 120 82 Z" fill="var(--hero-accent, currentColor)" fillOpacity="0.45" stroke="none" />
+            <path d="M118 82 C113 80 110 76 111 72 C115 73 118 77 118 82 Z" fill="var(--hero-accent, currentColor)" fillOpacity="0.32" stroke="none" />
+            <path d="M122 82 C127 80 130 76 129 72 C125 73 122 77 122 82 Z" fill="var(--hero-accent, currentColor)" fillOpacity="0.32" stroke="none" />
+            {/* Fine wrap-label frame lines */}
+            <line x1="80" y1="108" x2="160" y2="108" stroke="var(--hero-accent, currentColor)" strokeOpacity="0.32" strokeWidth="0.75" />
+            <line x1="80" y1="158" x2="160" y2="158" stroke="var(--hero-accent, currentColor)" strokeOpacity="0.32" strokeWidth="0.75" />
+          </g>
+        </svg>
+        <div className={styles.modelSvgBotanical}>
+          {botanicalImage ? (
+            <Image
+              src={`/images/specimen-collection/phone-${botanicalImage}-engraving.svg`}
+              alt=""
+              fill
+              sizes="140px"
+              loading="eager"
+              loadingPlaceholder="none"
+              className={styles.modelSvgEngraving}
+            />
+          ) : (
+            <svg viewBox="0 0 64 64" width="52" height="52" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M32 52 C18 40 16 22 32 10 C48 22 46 40 32 52 Z" />
+              <path d="M32 52 V14" />
+              <path d="M32 34 L22 26M32 28 L42 21" />
+            </svg>
+          )}
+        </div>
+        <span className={styles.modelSvgCaption}>{name}</span>
+      </div>
+    </div>
+  );
 }
 
 export function PreviousProductHero({ products, settings }: { products: Product[]; settings: HeroSettings }) {
@@ -705,6 +777,13 @@ export function PreviousProductHero({ products, settings }: { products: Product[
                 url: phonePosterUrl(product),
                 altText: `${ticketName} product jar with its original label`,
               } : phoneMode ? product.heroPoster : product.featuredImage || product.heroPoster}
+              loadingPlaceholder={!compactViewport && !phoneMode ? (
+                <ModelSvgLoader
+                  name={ticketName}
+                  botanicalImage={botanical?.image}
+                  animated={moving}
+                />
+              ) : undefined}
               onLoadingChange={handleModelLoading} />
           </div>
           <div className={styles.productDetails} key={`details-${product.heroEntryId}`} data-transition={animation}>

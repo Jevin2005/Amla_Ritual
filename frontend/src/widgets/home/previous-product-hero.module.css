@@ -138,6 +138,110 @@
 .arrow:hover:not(:disabled) { background: var(--hero-button-bg); color: var(--hero-button-text); }
 .arrow:disabled { opacity: .4; cursor: not-allowed; }
 .model { position: relative; width: 100%; height: clamp(280px, 25vw, 370px); }
+.modelSvgLoader {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(76%, 248px);
+  aspect-ratio: 1;
+  color: var(--hero-heading, #153b2d);
+  pointer-events: none;
+  user-select: none;
+}
+.modelSvgHalo {
+  position: absolute;
+  inset: -6%;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--hero-accent, #3f7d3a) 16%, transparent) 0%, transparent 66%);
+  opacity: .85;
+}
+.modelSvgCrest {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+.modelSvgFrame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.modelSvgOuterRing {
+  stroke: currentColor;
+  stroke-opacity: .16;
+  stroke-width: .9;
+}
+.modelSvgArc {
+  stroke: var(--hero-accent, currentColor);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: calc(100 - 100 * var(--model-progress-ratio, 0));
+  transition: stroke-dashoffset .25s linear;
+}
+.modelSvgOrbit {
+  transform-origin: 120px 120px;
+}
+.modelSvgJar {
+  stroke: currentColor;
+  stroke-opacity: .42;
+  stroke-width: 1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.modelSvgBotanical {
+  position: relative;
+  z-index: 1;
+  width: 30%;
+  aspect-ratio: 1;
+  margin-top: 12%;
+  display: grid;
+  place-items: center;
+  opacity: .92;
+}
+.modelSvgEngraving {
+  object-fit: contain;
+  object-position: center;
+}
+.modelSvgCaption {
+  position: absolute;
+  bottom: 19%;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 58%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--hero-heading, #153b2d) 78%, transparent);
+  font-family: var(--hero-font-serif);
+  font-size: clamp(10.5px, .82vw, 12px);
+  font-style: italic;
+  letter-spacing: .04em;
+}
+.modelSvgLoader[data-animated="true"] .modelSvgHalo {
+  animation: model-svg-breathe 3.8s ease-in-out infinite;
+}
+.modelSvgLoader[data-animated="true"] .modelSvgOrbit {
+  animation: model-svg-spin 24s linear infinite;
+}
+.modelSvgLoader[data-animated="true"] .modelSvgBotanical {
+  animation: model-svg-float 4.2s ease-in-out infinite;
+}
+@keyframes model-svg-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes model-svg-breathe {
+  0%, 100% { transform: scale(.94); opacity: .65; }
+  50% { transform: scale(1.06); opacity: 1; }
+}
+@keyframes model-svg-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
 .productDetails { display: grid; gap: 8px; min-width: 0; }
 .productDetails .eyebrow { --line-delay: 60ms; }
 .productDetails .productName { --line-delay: 120ms; }
@@ -352,6 +456,10 @@
   .tagline { font-size: 20px; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .modelSvgLoader[data-animated="true"] .modelSvgHalo,
+  .modelSvgLoader[data-animated="true"] .modelSvgOrbit,
+  .modelSvgLoader[data-animated="true"] .modelSvgBotanical { animation: none; }
+  .modelSvgArc { transition: none; }
   .hero[data-arrival="true"] { scroll-margin-top: 0; }
   .hero[data-arrival="true"] .landing { position: relative; min-height: 0; padding-top: 0; }
   .hero[data-arrival="true"]::after { height: 0; }

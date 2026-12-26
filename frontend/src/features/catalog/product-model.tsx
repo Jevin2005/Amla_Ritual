@@ -1,7 +1,7 @@
 "use client";
 
 import { MediaImage as Image } from "@/shared/ui/media-image";
-import { useCallback, useEffect, useRef, useState, type ComponentType, type CSSProperties, type PointerEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type ComponentType, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { defaultHeroSettings, type HeroSettings } from "@/domain/catalog/hero";
 import { usePageVisible, useReducedMotion } from "@/shared/hooks/use-motion-preferences";
 import { isWebGLAvailable, markWebGLUnavailable } from "@/shared/hooks/use-webgl";
@@ -22,6 +22,7 @@ type Props = {
   shadowIntensity?: number;
   presentation?: "hero" | "gallery" | "showcase";
   poster?: StoreImage | null;
+  loadingPlaceholder?: ReactNode;
   enabled?: boolean;
   preload?: boolean;
   onPosterReady?: () => void;
@@ -32,7 +33,7 @@ export function ProductModel(props: Props) {
   return <ModelStage key={`${props.model.url}:${props.poster?.url ?? ""}`} {...props} />;
 }
 
-function ModelStage({ model, settings = defaultHeroSettings, paused = false, eager = false, cameraDistancePercent = 105, shadowIntensity = 0.8, presentation = "hero", poster, enabled = true, preload = false, onPosterReady, onLoadingChange }: Props) {
+function ModelStage({ model, settings = defaultHeroSettings, paused = false, eager = false, cameraDistancePercent = 105, shadowIntensity = 0.8, presentation = "hero", poster, loadingPlaceholder, enabled = true, preload = false, onPosterReady, onLoadingChange }: Props) {
   const viewer = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const frame = useRef(0);
@@ -284,15 +285,46 @@ function ModelStage({ model, settings = defaultHeroSettings, paused = false, eag
   if (webglSupported === false) {
     return (
       <div ref={stage} className={styles.stage} data-status="error">
-        {fallback}
+        {fallback ?? loadingPlaceholder}
         <span className={styles.hint} role="status">3D view unavailable</span>
       </div>
     );
   }
 
+  const hasCustomPlaceholder = Boolean(loadingPlaceholder);
+  const stageStyle = {
+    "--model-float-lift": `${-7 * motion.intensity}px`,
+    "--model-float-tilt": `${.6 * motion.intensity}deg`,
+    "--model-progress-ratio": String(Math.max(0, Math.min(1, progress / 100))),
+  } as CSSProperties;
+  const showFallbackPoster = Boolean(fallback && (!hasCustomPlaceholder || status === "error"));
+
   return (
-    <div ref={stage} className={styles.stage} data-status={status} data-presentation={presentation} data-motion={cursorEnabled} data-transition={motion.enabled && settings.transition !== "none"} style={{ "--model-float-lift": `${-7 * motion.intensity}px`, "--model-float-tilt": `${.6 * motion.intensity}deg` } as CSSProperties} onPointerMove={followCursor} onPointerLeave={resetPosition} onPointerCancel={resetPosition} onPointerDown={startDrag} onPointerUp={() => stage.current?.removeAttribute("data-interacting")}>
-      {fallback && <div className={styles.posterLayer} aria-hidden={status === "ready"}>{fallback}</div>}
+    <div ref={stage} className={styles.stage} data-status={status} data-presentation={presentation} data-has-placeholder={hasCustomPlaceholder || undefined} data-loading-active={(activated && status === "loading") || undefined} data-motion={cursorEnabled} data-transition={motion.enabled && settings.transition !== "none"} style={stageStyle} onPointerMove={followCursor} onPointerLeave={resetPosition} onPointerCancel={resetPosition} onPointerDown={startDrag} onPointerUp={() => stage.current?.removeAttribute("data-interacting")}>
+      {showFallbackPoster && <div className={styles.posterLayer} aria-hidden={status === "ready"}>{fallback}</div>}
+      {hasCustomPlaceholder && status !== "error" && (
+        <div className={styles.placeholderLayer} aria-hidden={status === "ready"}>
+          {loadingPlaceholder}
+          <span className={styles.svgStatus} role="status" data-indeterminate={(activated && status === "loading" && progress <= 0) || undefined}>
+            <span>
+              {status === "ready"
+                ? ""
+                : !activated
+                  ? "Interactive 3D ritual"
+                  : progress >= 100
+                    ? "Finishing 3D view…"
+                    : progress > 0
+                      ? `Loading 3D · ${progress}%`
+                      : "Preparing 3D view…"}
+            </span>
+            {activated && status === "loading" && (
+              <span className={styles.svgProgress} aria-hidden="true">
+                <span style={{ transform: `scaleX(${Math.max(0, Math.min(1, progress / 100))})` }} />
+              </span>
+            )}
+          </span>
+        </div>
+      )}
       {activated && status !== "error" && <div className={styles.floatLayer} data-floating={floating && !hasNativeAnimation} data-floating-running={floating && !hasNativeAnimation && moving && !rotationPaused}><ModelViewer key={attempt} ref={viewer} {...{
         src: model.url,
         alt: model.altText,
@@ -326,7 +358,7 @@ function ModelStage({ model, settings = defaultHeroSettings, paused = false, eag
           </svg>
         </button>
       )}
-      {activated && status === "loading" && (
+      {!hasCustomPlaceholder && activated && status === "loading" && (
         <span className={styles.hint} role="status">
           {progress >= 100 ? "Preparing 3D view…" : "Loading 3D view…"}
           <span className={styles.progress} aria-hidden="true"><span style={{ transform: `scaleX(${progress / 100})` }} /></span>

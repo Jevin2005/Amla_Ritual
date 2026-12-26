@@ -16,6 +16,10 @@ export function useRef(initial) {
   const h = globalThis.harness, index = h.cursor++;
   return h.slots[index] ??= { current: initial };
 }
+export function useId() {
+  const h = globalThis.harness, index = h.cursor++;
+  return h.slots[index] ??= \`test-id-\${index}\`;
+}
 export function useMemo(fn, deps) {
   const h = globalThis.harness, index = h.cursor++, slot = h.slots[index];
   if (!slot || !same(slot.deps, deps)) h.slots[index] = { value: fn(), deps };
@@ -695,10 +699,21 @@ test("all 6 botanical products resolve to their updated rounded-label GLBs on de
       env.flushFrames();
     }
     assert.equal(viewer().props.model.url, expectedUrl);
+    assert.ok(viewer().props.loadingPlaceholder, `${image} passes the SVG preloader on desktop`);
+    const placeholderNodes = all(viewer().props.loadingPlaceholder);
+    assert.ok(placeholderNodes.some((node) => node.type === "svg"), `${image} preloader renders an SVG crest`);
+    assert.ok(placeholderNodes.some((node) => node.type === "img" && node.props.src === `/images/specimen-collection/phone-${image}-engraving.svg`), `${image} preloader uses its botanical engraving SVG`);
     viewer().props.onLoadingChange(expectedUrl, true); env.render();
     assert.equal(env.timers.size, 0, `${image} holds autoplay while its rounded-label GLB loads`);
     viewer().props.onLoadingChange(expectedUrl, false); env.render();
     assert.equal(env.timers.size, 1, `${image} resumes autoplay once its rounded-label GLB finishes loading`);
   }
+  env.dispose();
+});
+
+test("compact/mobile view does not replace its poster with the desktop SVG loader", () => {
+  const env = ready({ compact: true });
+  const viewer = all(env.tree).find((node) => node.type === "ProductModel");
+  assert.equal(viewer.props.loadingPlaceholder, undefined);
   env.dispose();
 });
